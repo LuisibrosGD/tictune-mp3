@@ -124,6 +124,31 @@ class DataStoreSettingsRepositoryTest {
     }
 
     @Test
+    fun `valores guardados fuera de rango se recortan al leer`() = runTest {
+        val minInterval = if (BuildConfig.DEBUG) 1 else 5
+
+        dataStore.edit { prefs ->
+            prefs[SettingsKeys.ANNOUNCER_INTERVAL] = 999
+            prefs[SettingsKeys.ANNOUNCER_VOICE_VOLUME] = 3.0f
+            prefs[SettingsKeys.ANNOUNCER_DUCK_LEVEL] = 0.0f
+        }
+        val high = repository.settings.first().announcer
+        assertEquals(180, high.intervalMinutes)
+        assertEquals(1.0f, high.voiceVolume, 0.0001f)
+        assertEquals(0.1f, high.musicDuckLevel, 0.0001f)
+
+        dataStore.edit { prefs ->
+            prefs[SettingsKeys.ANNOUNCER_INTERVAL] = 0
+            prefs[SettingsKeys.ANNOUNCER_VOICE_VOLUME] = -1.0f
+            prefs[SettingsKeys.ANNOUNCER_DUCK_LEVEL] = 0.95f
+        }
+        val low = repository.settings.first().announcer
+        assertEquals(minInterval, low.intervalMinutes)
+        assertEquals(0.1f, low.voiceVolume, 0.0001f)
+        assertEquals(0.8f, low.musicDuckLevel, 0.0001f)
+    }
+
+    @Test
     fun `valores desconocidos caen a los defectos`() = runTest {
         dataStore.edit { prefs ->
             prefs[SettingsKeys.THEME_MODE] = "NEON"

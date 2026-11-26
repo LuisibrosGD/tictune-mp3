@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,8 +16,10 @@ import app.tictune.core.model.AppPalette
 import app.tictune.core.model.AppSettings
 import app.tictune.core.model.SongSort
 import app.tictune.core.model.ThemeMode
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 class DataStoreSettingsRepository @Inject constructor(
@@ -25,7 +28,11 @@ class DataStoreSettingsRepository @Inject constructor(
 
     private val minIntervalMinutes: Int = if (BuildConfig.DEBUG) 1 else 5
 
-    override val settings: Flow<AppSettings> = dataStore.data.map { it.toAppSettings() }
+    override val settings: Flow<AppSettings> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { it.toAppSettings() }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[SettingsKeys.THEME_MODE] = mode.name }
