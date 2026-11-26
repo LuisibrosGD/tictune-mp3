@@ -12,14 +12,17 @@ fun TicTuneTheme(
     themeMode: ThemeMode,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val dark = resolveDarkTheme(themeMode)
     MaterialTheme(
         colorScheme = colorSchemeFor(palette, dark),
         typography = TicTuneTypography,
         content = content,
     )
+}
+
+@Composable
+fun resolveDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
 }
