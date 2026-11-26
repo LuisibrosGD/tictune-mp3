@@ -5,7 +5,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase / tarea | Dueño | Estado | Notas |
 |---|---|---|---|
 | Fase 0: preparación | Plancito | Hecha | repo, entorno, modelos, Figma MCP y skills verificados por los 4 agentes |
-| Fase 1: SPEC + PLAN | Claude | Pendiente | |
+| Fase 1: SPEC + PLAN | Claude | En revisión | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1) |
 | Fase 2: Figma | Command Code | Pendiente | 3 paletas claro/oscuro, el dueño elige |
 | T1 Base | Qoder | Pendiente | |
 | T2 Player | Qoder | Pendiente | |

@@ -1,0 +1,241 @@
+# TicTune · Plan de tareas
+
+Lo mantiene el Auditor (Claude). Antes de trabajar, cada agente relee `docs/PLAN.md`, `docs/SPEC.md` y `docs/STATUS.md`.
+
+## 0. Orden y dependencias
+
+```
+Fase 1  SPEC + PLAN (Claude) ──► el dueño aprueba
+Fase 2  Figma (Command Code) ──► Claude audita ──► el dueño elige paleta y aprueba
+Fase 3a T1 Base (Qoder)
+Fase 3b T2 Player (Qoder)  ∥  T4 Biblioteca + playlists (Command Code)      ← dependen de T1
+Fase 3c T3 TimeAnnouncer (Qoder)  ∥  T5 UI (Antigravity)                    ← dependen de T2 y T4
+Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
+```
+
+- Una subfase arranca solo cuando todas sus dependencias están **mergeadas en `main`**.
+- En 3c, si T3 y T5 terminan a la vez, se mergea primero T3; T5 hace rebase sobre `main` antes de su merge.
+- Gracias al andamiaje de T1 (fakes enlazados por Hilt), T2, T4, T3 y T5 compilan y se pueden probar aunque las demás tareas no estén mergeadas.
+
+## 1. Reglas comunes para todos los ejecutores
+
+1. Trabaja en tu propio workspace, en la rama indicada, creada desde `main` actualizado. Commits pequeños con mensajes en español (`feat(player): …`, `test(timeannouncer): …`).
+2. Toca **solo** los archivos de tu tabla "Suyos". Para algo de la lista "No tocar", pídelo en el PR.
+3. Los contratos de `core/model` y `core/contract` son fijos. Si uno no te alcanza, para y pregúntale al coordinador; no lo cambies.
+4. Usa las skills indicadas (`docs/AGENTS-SKILLS.md`). Para lógica con reglas (temporizador, frases, repositorios, cola), trabaja con TDD: test primero.
+5. Antes de abrir el PR, en la raíz del repo:
+   - Windows: `.\gradlew.bat assembleDebug test lintDebug`
+   - Unix: `./gradlew assembleDebug test lintDebug`
+   Todo en verde. Más la verificación propia de la tarea.
+6. Abre el PR a `main` con `gh pr create`. Cuerpo del PR:
+   - qué hace y qué criterios de aceptación (CA-x.y) cubre;
+   - cómo se probó (comandos y prueba manual);
+   - ruta del APK debug (`app/build/outputs/apk/debug/app-debug.apk`) y el enlace al artefacto del CI;
+   - lo que quedó pendiente o las dudas.
+7. Eres dueño del PR hasta que el Auditor lo aprueba: corriges sus CAMBIOS en la misma rama (máximo 2 rondas; después decide el dueño). Nunca mergeas tú.
+
+---
+
+## 2. Tareas
+
+### T1 · Base — Qoder · rama `feat/T1-base`
+**Depende de:** Fase 2 aprobada (necesita la paleta elegida y los tokens de Figma).
+**Skills:** `android-development`, `tdd` (para `SettingsRepository`), `mobile-android-design` (tema).
+
+**Suyos:** raíz Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle/`, `gradlew*`), `app/build.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml`, `TicTuneApplication.kt`, `MainActivity.kt`, `core/**`, `.github/workflows/android.yml`, recursos iniciales (`res/values/strings.xml`, `themes.xml`, iconos de launcher, `ic_notification`) y el **andamiaje** de la tabla de abajo.
+**No tocar:** `docs/**`.
+
+**Pasos**
+1. Proyecto Android con `:app`, catálogo de versiones con **todas** las dependencias de SPEC §2 (también las que usarán T2–T5), KSP, Hilt, Compose, Room con `room.schemaLocation = $projectDir/schemas`, `compileSdk`/`targetSdk` según SPEC §2, `minSdk 26`, `namespace`/`applicationId` `app.tictune`, `buildConfig = true`.
+2. Manifiesto completo según SPEC §2.1 (permisos y el `<service>` de `PlaybackService`).
+3. `core/model` y `core/contract` copiados **literalmente** de SPEC §3.3 y §3.4.
+4. `core/fake`: `FakeSettingsRepository`, `FakeLibraryRepository` (≈30 canciones, 5 álbumes, 4 artistas de ejemplo), `FakePlaylistRepository`, `FakePlayerController`, `FakePlaybackStatusSource`, `FakeTimeAnnouncer`. Todos en memoria y con `MutableStateFlow`.
+5. `core/settings/DataStoreSettingsRepository` con las claves, defectos y recortes de SPEC §5.4 (intervalo mínimo 1 si `BuildConfig.DEBUG`, si no 5). Tests con Robolectric o DataStore en un directorio temporal.
+6. `core/permissions/AudioPermission`: `fun audioPermission(sdkInt: Int): String` y `fun needsNotificationPermission(sdkInt: Int): Boolean`, con tests.
+7. `core/di`: `DataStore<Preferences>`, `Clock` (`Clock.systemDefaultZone()`), `@IoDispatcher`.
+8. Andamiaje (archivos que **pasan al dueño del paquete** al mergear T1):
+
+   | Archivo | Enlaza | Dueño después |
+   |---|---|---|
+   | `player/di/PlayerModule.kt` | `PlayerController` → `FakePlayerController`, `PlaybackStatusSource` → `FakePlaybackStatusSource` | T2 |
+   | `player/PlaybackService.kt` | `MediaSessionService` mínimo con un ExoPlayer y su `MediaSession` | T2 |
+   | `timeannouncer/di/TimeAnnouncerModule.kt` | `TimeAnnouncer` → `FakeTimeAnnouncer` | T3 |
+   | `library/di/LibraryModule.kt` | `LibraryRepository` → `FakeLibraryRepository` | T4 |
+   | `playlists/di/PlaylistsModule.kt` | `PlaylistRepository` → `FakePlaylistRepository` | T4 |
+
+9. `ui/` mínimo (después pasa a T5): `ui/theme` (`TicTuneTheme` con los colores claro/oscuro de la paleta elegida en Figma, tipografía M3, **sin** color dinámico, obedece `ThemeMode`), `ui/navigation/Routes.kt` con las rutas de SPEC §4.1, `TicTuneApp` con `Scaffold` + `NavigationBar` de 4 pestañas + pantallas de relleno con su nombre, y un P1 funcional básico (pide permisos y navega).
+10. `.github/workflows/android.yml`: en cada PR y push a `main`, JDK 17, `./gradlew assembleDebug test lintDebug`, y sube `app-debug.apk` como artefacto.
+11. Icono de launcher adaptativo (desde el Figma si existe; si no, uno simple con la paleta) e `ic_notification` monocromo.
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde, y el CI en verde en el PR.
+- Tests: `DataStoreSettingsRepositoryTest` (defectos, recortes, persistencia, valores desconocidos) y `AudioPermissionTest` (API 26, 32, 33, 34).
+- Manual en emulador API 34: arranca, pide permisos (CA-1.1 a CA-1.4), se ven las 4 pestañas con relleno, tema claro/oscuro según el sistema.
+
+---
+
+### T2 · Player — Qoder · rama `feat/T2-player`
+**Depende de:** T1. **Paralela con:** T4.
+**Skills:** `android-development`, `media-playback-footguns`, `tdd`.
+
+**Suyos:** `player/**`, `res/values/strings_player.xml`, tests en `test/.../player/**`, y una pantalla de depuración opcional en `app/src/debug/java/app/tictune/player/**` (no entra al APK release).
+**No tocar:** `core/**`, `ui/**`, `library/**`, `playlists/**`, `timeannouncer/**`, manifiesto y Gradle.
+
+**Pasos**
+1. `player/PlaybackEngine` (`@Singleton`): crea y es dueño del ExoPlayer (atributos, `handleAudioFocus = false`, becoming noisy, `WAKE_MODE_LOCAL`, SPEC §3.5). Implementa `PlaybackStatusSource`.
+2. `player/AudioFocusController`: única petición de foco del proceso, tabla de SPEC §3.5, atenuación a `announcer.musicDuckLevel` (leído de `SettingsRepository`) en una línea de ganancia propia con rampa de ~200 ms. Toda orden de reproducir pasa por aquí (envolver el player con un `ForwardingPlayer` o escuchar `onPlayWhenReadyChanged`).
+3. `player/PlaybackService`: `MediaSessionService` con la `MediaSession` del engine, `DefaultMediaNotificationProvider` (icono `ic_notification`), `setSessionActivity` a `MainActivity` con `open_player = true`, `TimeAnnouncer.start()`/`stop()` (CA-R.7), `onTaskRemoved` que para el servicio si no suena (CA-R.4).
+4. `player/MediaItemMapper`: `Song` ↔ `MediaItem` (mediaId = id, metadatos y `artworkUri`; `Song` se reconstruye desde los extras).
+5. `player/MediaControllerPlayerController`: implementa `PlayerController` con `MediaController` (conexión asíncrona, órdenes en cola hasta conectar), `playbackState` con sondeo de posición cada 500 ms solo mientras suena, `queue` en orden de reproducción con aleatorio (ver skill: `queue-index-vs-shuffle-space`, `custom-shuffle-order`).
+6. Cambiar `player/di/PlayerModule.kt` a las implementaciones reales.
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde.
+- Tests JVM: `MediaItemMapperTest`, lógica de cola/aleatorio/índices (CA-R.2, CA-R.3), `skipToPrevious` con el umbral de 3 s, `AudioFocusController` con un `AudioManager` falso (los 4 casos de la tabla).
+- Manual (emulador o teléfono): CA-R.1 a CA-R.8 y CA-13.1 a CA-13.5. Como la UI real aún no existe, se prueba con una pantalla de depuración **solo en `src/debug`** o con tests instrumentados; no se deja nada en `ui/`.
+
+---
+
+### T3 · TimeAnnouncer — Qoder · rama `feat/T3-time-announcer`
+**Depende de:** T2 (y T1). **Paralela con:** T5.
+**Skills:** `android-development`, `media-playback-footguns`, `tdd`.
+
+**Suyos:** `timeannouncer/**`, `res/values/strings_timeannouncer.xml`, tests en `test/.../timeannouncer/**`.
+**No tocar:** todo lo demás.
+
+**Pasos (TDD: test primero en 1–3)**
+1. `TimePhrase.kt`: `timePhrases(time)` y `timePhrase(time, random)` con las reglas y **todos** los vectores de SPEC §5.3 (hora literal, "y media", "Faltan N para…", "Falta un cuarto para…").
+2. `AnnouncementSchedule.kt` (puro): siguiente objetivo alineado `nextAligned(now: LocalDateTime, intervalMin: Int): LocalDateTime` y la cuenta de minutos de música del modo no alineado.
+3. `AnnouncerScheduler`: corrutina que combina `SettingsRepository.settings` y `PlaybackStatusSource.isPlaying`, aplica las reglas 1–10 de SPEC §5.1 con `Clock` inyectado, espera máximo 30 s seguidos y publica `status`.
+4. `TtsSpeaker`: inicializa `TextToSpeech`, elige la voz (SPEC §5.2), expone `voices` y `ttsState`, pide `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`, habla con `KEY_PARAM_VOLUME` y abandona el foco en `onDone`/`onError`/`onStop`/15 s.
+5. `DefaultTimeAnnouncer` (`@Singleton`): une 3 y 4; `start()`/`stop()`, `speakTest()`.
+6. Cambiar `timeannouncer/di/TimeAnnouncerModule.kt` a `DefaultTimeAnnouncer`.
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde.
+- Tests (con `TestScope` y un `Clock` controlado): `TimePhraseTest` (las 24 filas de SPEC §5.3, CA-T.1), `AnnouncementScheduleTest` y `AnnouncerSchedulerTest` cubriendo CA-T.2 a CA-T.7 y CA-T.12 ("siguiente anuncio", "frases de 12 h" y "no habla en pausa" del plan son obligatorios).
+- Manual con intervalo de 1 min en debug: dice la hora, la música baja y vuelve (CA-T.8), en pausa no habla, con la pantalla bloqueada sigue (CA-T.9), llamada simulada (CA-T.10).
+
+---
+
+### T4 · Biblioteca y playlists — Command Code · rama `feat/T4-library-playlists`
+**Depende de:** T1 (y la Fase 2 terminada, porque Command Code hace el Figma). **Paralela con:** T2.
+**Skills:** `android-data-layer`, `tdd`.
+
+**Suyos:** `library/**`, `playlists/**`, `app/schemas/**`, `res/values/strings_library.xml`, tests en `test/.../library/**` y `test/.../playlists/**`.
+**No tocar:** todo lo demás.
+
+**Pasos (TDD)**
+1. `library/MediaStoreDataSource`: consultas a `MediaStore.Audio` (CA-L.1), carpeta por `RELATIVE_PATH` (29+) o `DATA` (26–28), `artworkUri` según SPEC §3.5, `ContentObserver` como `callbackFlow`.
+2. `library/MediaStoreLibraryRepository`: implementa `LibraryRepository` combinando la fuente con `excludedFolders` de `SettingsRepository`; agrupa álbumes y artistas; `search` con normalización de tildes (`java.text.Normalizer`); `rescan` con `MediaScannerConnection` sobre `Environment.DIRECTORY_MUSIC` y `scanState`. Sin permiso, listas vacías.
+3. `playlists/`: `TicTuneDatabase` (Room v1, esquema exportado), entidades `PlaylistEntity(id, name, createdAt, updatedAt)` y `PlaylistEntryEntity(playlistId, songId, position)` con PK `(playlistId, songId)` y FK en cascada, `PlaylistDao` con transacciones para mover/insertar/quitar.
+4. `playlists/RoomPlaylistRepository`: implementa `PlaylistRepository`; `observePlaylistSongs` resuelve ids con `LibraryRepository.getSongsByIds`.
+5. Cambiar `library/di/LibraryModule.kt` y `playlists/di/PlaylistsModule.kt` a las implementaciones reales.
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde.
+- Tests: DAO y repositorio de playlists con Room en memoria vía Robolectric (CA-L.6, CA-L.7), mapeo de cursores con un `MatrixCursor` y filtros de carpetas (CA-L.3), normalización de búsqueda (CA-L.4), `getSongsByIds` (CA-L.5).
+- Manual: con archivos reales en el emulador (`adb push` a `/sdcard/Music`), CA-L.2.
+
+---
+
+### T5 · UI — Antigravity · rama `feat/T5-ui`
+**Depende de:** T2 y T4 (y T1). **Paralela con:** T3.
+**Skills:** `mobile-android-design`, `android-development`.
+
+**Suyos:** `ui/**`, `res/values/strings.xml`, `res/values/themes.xml`, drawables de UI, tests en `test/.../ui/**`.
+**No tocar:** `core/**`, `player/**`, `timeannouncer/**`, `library/**`, `playlists/**`, manifiesto, Gradle.
+
+**Pasos**
+1. Repasar el Figma aprobado (frames `NN Nombre / Estado / Tema`) y ajustar `ui/theme` a los tokens finales.
+2. Componentes reutilizables en `ui/components`: fila de canción, carátula con marcador, mini‑player, chip del reloj, estados vacíos, bottom sheet de playlists.
+3. Pantallas P1 a P12 (SPEC §4.2), cada una con `XRoute` (con `hiltViewModel()`), `XScreen` sin estado, `XViewModel` y `XUiState` sellado. Previews claro/oscuro con los fakes de `core/fake`.
+4. Navegación completa (SPEC §4.1), extra `open_player` de la notificación, mini‑player sobre la `NavigationBar`, `rescan()` al conceder permiso, recomprobación del permiso en `ON_RESUME`.
+5. Hasta que T3 esté en `main`, el indicador del reloj y P11 funcionan contra `FakeTimeAnnouncer`; antes del merge, rebase sobre `main` y prueba con el real.
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde.
+- Tests: ViewModels con fakes y Turbine (al menos Canciones, Playlist detalle, Buscar con debounce CA-7.2, Reproductor, Ajustes › Decir la hora); 3+ tests de Compose con Robolectric (estado vacío de Canciones, textos del indicador del reloj CA-9.5, Crear deshabilitado con nombre en blanco CA-5.2).
+- Manual: recorrer los criterios CA-1 a CA-12 y CA-G en tema claro y oscuro, y comparar cada pantalla con su frame de Figma.
+
+---
+
+### Fase 4 · Firma del APK — Qoder · rama `feat/release-signing`
+**Depende de:** T1–T5 mergeadas y auditoría final sin bloqueos.
+
+**Suyos:** `app/build.gradle.kts` (solo el bloque `signingConfigs` y `buildTypes.release`), `keystore.properties.example`, sección "Release" del `README.md`.
+
+**Pasos**
+1. Generar un keystore **local** fuera del repo (`keytool -genkeypair …`) y `keystore.properties` (ya ignorado en `.gitignore`).
+2. `signingConfigs.release` lee `keystore.properties` si existe; si no existe, el release queda sin firmar y el build no falla.
+3. `isMinifyEnabled = true` y `isShrinkResources = true` con las reglas de keep que hagan falta (Media3, Room y Hilt ya traen las suyas).
+4. Documentar en el README cómo se genera y respalda el keystore.
+
+**Verificación:** `.\gradlew.bat assembleRelease` genera `app/build/outputs/apk/release/app-release.apk` firmado (`apksigner verify --print-certs`); instalarlo encima del debug requiere desinstalar antes (firma distinta). Claude lo vuelve a correr en la auditoría final.
+
+---
+
+## 3. Auditoría de PR (Claude)
+
+### 3.1 Checklist fija
+Cada punto se marca ✅, ❌ o N/A con su evidencia (archivo:línea, salida de comando o captura).
+
+1. **SPEC y criterios:** el PR cubre los CA-x.y de su tarea; cada uno tiene test automático o prueba manual descrita.
+2. **Figma:** las pantallas tocadas coinciden con su frame (colores por token, tipografía, espaciado, iconos, estados claro/oscuro). Se compara con `get_screenshot` del frame frente a una captura de la app.
+3. **Build y tests:** `.\gradlew.bat assembleDebug test lintDebug` en verde en local del Auditor y en el CI; los tests nuevos fallarían si se rompe la lógica (no son triviales).
+4. **Archivos ajenos:** `git diff --name-only main...` solo contiene archivos de la tabla "Suyos" de la tarea; los contratos no cambiaron.
+5. **Sin código muerto:** nada comentado, sin clases ni funciones sin uso, sin TODOs sin dueño, sin logs de depuración ruidosos.
+6. **Permisos y ciclo de vida:** permisos según SPEC §2.1; nada de trabajo en el hilo principal; corrutinas en scopes con ciclo de vida (`viewModelScope`, scope del servicio); recursos liberados (TTS, player, observers); `collectAsStateWithLifecycle` en la UI.
+7. **Arquitectura:** la UI solo usa `core/contract`; flujo unidireccional; Hilt en el paquete del dueño; sin dependencias nuevas sin aprobar.
+
+### 3.2 Formato del veredicto
+Se publica como comentario en el PR (`gh pr review --comment` o `gh pr comment`) y se reporta al coordinador:
+
+```
+## Auditoría Tn · <título del PR>
+Veredicto: APROBADO | CAMBIOS
+Ronda: 1 de 2
+
+Checklist
+1 SPEC y criterios ...... ✅ | ❌ (detalle)
+2 Figma .................. ✅ | ❌ | N/A
+3 Build y tests .......... ✅ (comando y resultado)
+4 Archivos ajenos ........ ✅ | ❌
+5 Código muerto .......... ✅ | ❌
+6 Permisos y ciclo de vida ✅ | ❌
+7 Arquitectura ........... ✅ | ❌
+
+Cambios requeridos (solo si CAMBIOS)
+1. <archivo:línea> — <qué está mal> → <qué debe quedar>. (CA-x.y)
+2. ...
+
+Observaciones no bloqueantes
+- ...
+```
+
+APROBADO = ningún ❌ en la checklist. Cualquier ❌ = CAMBIOS con una lista numerada y concreta. El Auditor actualiza `docs/STATUS.md` en cada veredicto.
+
+---
+
+## 4. Encargo de la Fase 2 · Figma — Command Code
+
+**Archivo:** https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`).
+**Skills:** `figma-generate-design`, `mobile-android-design`. Material 3, iconos Material Symbols Rounded, tipografía Roboto (escala tipográfica M3).
+
+### Paso A · Página "Paletas" (luego se espera la elección del dueño)
+- 3 paletas con personalidad distinta y un nombre corto cada una. Cada paleta en **modo claro y oscuro**.
+- Por paleta y modo, los roles de color M3: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer`, `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer`, `error`, `onError`, `errorContainer`, `onErrorContainer`, `surface`, `onSurface`, `surfaceVariant`, `onSurfaceVariant`, `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `outline`, `outlineVariant`, `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`. Con su hex visible.
+- Contraste mínimo WCAG AA (4.5:1 texto normal) en cada par `on*`/fondo.
+- Junto a cada paleta, una muestra pequeña: mini‑player y una fila de canción en claro y oscuro.
+- Al terminar el paso A, reporta y **espera**: el dueño elige la paleta.
+
+### Paso B · Sistema y pantallas (con la paleta elegida)
+1. **Variables:** colección "TicTune / Color" con modos `Claro` y `Oscuro` y los roles de arriba; los frames usan variables, no hex sueltos.
+2. **Página "Componentes":** barra superior, `NavigationBar` de 4 pestañas, fila de canción (normal, sonando, con ⋮), tarjeta de álbum, fila de artista, fila de playlist, mini‑player, controles del reproductor (aleatorio y repetir en sus estados), chip del reloj (4 estados de CA-9.5), bottom sheet, diálogo, estados vacíos, icono de la app (adaptativo: fondo + primer plano).
+3. **Páginas "Pantallas · Claro" y "Pantallas · Oscuro":** frames de 360 × 800 nombrados `NN Nombre / Estado / Tema` (p. ej. `02 Canciones / Normal / Claro`):
+   - Claro: P1 a P13 completas, incluidos los detalles de álbum, artista y playlist (con su modo edición) y la pantalla de carpetas excluidas.
+   - Oscuro: como mínimo P2, P8 (dentro de P2), P9 y P11.
+4. **Página "Estados":** biblioteca vacía, cargando, permiso denegado, búsqueda sin resultados, playlist vacía y sin voz en español.
+5. Textos reales en español de SPEC §4.2 (no lorem ipsum), datos de ejemplo verosímiles.
+
+**Entrega:** reporta los nombres e ids de nodo de cada página y frame. El Auditor audita con la checklist §3.1 (puntos 1, 2 y 5 aplican) y anota los ids en `docs/STATUS.md` para T1 y T5.
