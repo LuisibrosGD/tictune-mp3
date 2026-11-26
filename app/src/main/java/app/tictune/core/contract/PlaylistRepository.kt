@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 /** T4. Room. Una canción aparece como máximo una vez por playlist. */
 interface PlaylistRepository {
-    fun observePlaylists(): Flow<List<Playlist>>
+    fun observePlaylists(): Flow<List<Playlist>>           // más reciente actualizada primero
     fun observePlaylist(playlistId: Long): Flow<Playlist?>
     /** En el orden guardado; omite canciones que ya no están en MediaStore. */
     fun observePlaylistSongs(playlistId: Long): Flow<List<Song>>
@@ -16,7 +16,7 @@ interface PlaylistRepository {
     suspend fun delete(playlistId: Long)
     /** Agrega al final las que no estén ya. Devuelve cuántas agregó. */
     suspend fun addSongs(playlistId: Long, songIds: List<Long>): Int
-    suspend fun insertSong(playlistId: Long, songId: Long, index: Int)
+    suspend fun insertSong(playlistId: Long, songId: Long, index: Int)  // para "Deshacer"
     suspend fun removeSong(playlistId: Long, songId: Long)
     suspend fun moveSong(playlistId: Long, fromIndex: Int, toIndex: Int)
 }

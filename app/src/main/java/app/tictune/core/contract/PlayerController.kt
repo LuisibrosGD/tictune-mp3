@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  *  Los métodos no bloquean: si aún no hay conexión, la orden se ejecuta al conectar.
  *  Índices = posiciones en `queue`, que siempre está en ORDEN DE REPRODUCCIÓN (también con aleatorio). */
 interface PlayerController {
-    val playbackState: StateFlow<PlaybackState>
+    val playbackState: StateFlow<PlaybackState>   // positionMs se actualiza al menos cada 500 ms mientras suena
     val queue: StateFlow<List<QueueEntry>>
     /** Reemplaza la cola. Con shuffle = true activa aleatorio y empieza por una canción al azar. */
     fun playSongs(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false)
@@ -25,5 +25,5 @@ interface PlayerController {
     fun setShuffleEnabled(enabled: Boolean)
     fun setRepeatMode(mode: RepeatMode)
     fun moveQueueItem(fromIndex: Int, toIndex: Int)
-    fun removeQueueItem(index: Int)
+    fun removeQueueItem(index: Int)               // quitar la actual pasa a la siguiente
 }

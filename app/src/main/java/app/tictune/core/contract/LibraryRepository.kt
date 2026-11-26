@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 interface LibraryRepository {
     val scanState: StateFlow<ScanState>
     fun observeSongs(sort: SongSort): Flow<List<Song>>
-    fun observeAlbums(): Flow<List<Album>>
+    fun observeAlbums(): Flow<List<Album>>                 // orden alfabético
     fun observeAlbum(albumId: Long): Flow<Album?>
-    fun observeAlbumSongs(albumId: Long): Flow<List<Song>>
-    fun observeArtists(): Flow<List<Artist>>
+    fun observeAlbumSongs(albumId: Long): Flow<List<Song>> // por número de pista, luego título
+    fun observeArtists(): Flow<List<Artist>>               // orden alfabético
     fun observeArtist(artistId: Long): Flow<Artist?>
     fun observeArtistAlbums(artistId: Long): Flow<List<Album>>
     fun observeArtistSongs(artistId: Long): Flow<List<Song>>

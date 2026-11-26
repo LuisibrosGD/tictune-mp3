@@ -1,18 +1,18 @@
 package app.tictune.core.model
 
 data class Song(
-    val id: Long,
+    val id: Long,              // MediaStore.Audio.Media._ID
     val title: String,
-    val artist: String,
+    val artist: String,        // "Artista desconocido" si MediaStore trae <unknown>
     val artistId: Long,
     val album: String,
     val albumId: Long,
     val durationMs: Long,
-    val uri: String,
-    val artworkUri: String?,
+    val uri: String,           // content://media/external/audio/media/{id}
+    val artworkUri: String?,   // carátula del álbum o null
     val trackNumber: Int?,
     val dateAddedEpochSec: Long,
-    val folder: String,
+    val folder: String,        // ruta relativa, p. ej. "Music/Rock/"
 )
 
 data class Album(
@@ -42,10 +42,10 @@ enum class SongSort { TITLE, ARTIST, DATE_ADDED }
 enum class ScanState { IDLE, SCANNING }
 enum class RepeatMode { OFF, ALL, ONE }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class AppPalette { COBRE, MENTA, INDIGO }
+enum class AppPalette { COBRE, MENTA, INDIGO }   // las 3 paletas del Figma (página Paletas)
 
 data class QueueEntry(
-    val entryId: String,
+    val entryId: String,       // único por entrada de la cola (la misma canción puede repetirse)
     val song: Song,
 )
 
@@ -55,7 +55,7 @@ data class PlaybackState(
     val isBuffering: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
-    val currentIndex: Int = -1,
+    val currentIndex: Int = -1,          // índice en `queue` (orden de reproducción)
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val hasNext: Boolean = false,
@@ -64,11 +64,11 @@ data class PlaybackState(
 
 data class AnnouncerSettings(
     val enabled: Boolean = false,
-    val intervalMinutes: Int = 30,
+    val intervalMinutes: Int = 30,       // 5..180 (1 permitido solo en builds debug)
     val alignToClock: Boolean = true,
-    val voiceVolume: Float = 1.0f,
-    val musicDuckLevel: Float = 0.3f,
-    val voiceName: String? = null,
+    val voiceVolume: Float = 1.0f,       // 0.1..1.0
+    val musicDuckLevel: Float = 0.3f,    // 0.1..0.8 · volumen relativo de la música mientras habla
+    val voiceName: String? = null,       // null = voz por defecto del motor
 )
 
 data class AppSettings(
@@ -86,6 +86,6 @@ data class TtsVoice(val name: String, val label: String, val requiresNetwork: Bo
 data class AnnouncerStatus(
     val enabled: Boolean = false,
     val isPlaying: Boolean = false,
-    val nextAnnouncementAt: java.time.LocalDateTime? = null,
+    val nextAnnouncementAt: java.time.LocalDateTime? = null,  // null si está apagado o en pausa
     val ttsState: TtsState = TtsState.INITIALIZING,
 )
