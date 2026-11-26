@@ -25,7 +25,7 @@ Convenciones: **DEBE** = obligatorio y se audita. **CA-x.y** = criterio de acept
 - Widgets, Android Auto, Wear OS, Chromecast.
 - Recordar la cola y la posición entre reinicios de la app (la cola vive mientras vive el servicio).
 - Diseños específicos para tableta u horizontal. La app está pensada para teléfono en vertical; al rotar no debe cerrarse ni perder estado.
-- Color dinámico (Material You): la app usa **solo** la paleta que el dueño elija en la Fase 2.
+- Color dinámico (Material You). La app trae sus 3 paletas propias (Cobre, Menta, Índigo, cada una en claro y oscuro) y el usuario elige una en Ajustes (P12). Los colores de las 3 están en la página Paletas del Figma; las pantallas del Figma se dibujan solo con Cobre.
 
 ---
 
@@ -170,6 +170,7 @@ enum class SongSort { TITLE, ARTIST, DATE_ADDED }
 enum class ScanState { IDLE, SCANNING }
 enum class RepeatMode { OFF, ALL, ONE }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class AppPalette { COBRE, MENTA, INDIGO }   // las 3 paletas del Figma (página Paletas)
 
 data class QueueEntry(
     val entryId: String,       // único por entrada de la cola (la misma canción puede repetirse)
@@ -200,6 +201,7 @@ data class AnnouncerSettings(
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val palette: AppPalette = AppPalette.COBRE,
     val excludedFolders: Set<String> = emptySet(),
     val songSort: SongSort = SongSort.TITLE,
     val announcer: AnnouncerSettings = AnnouncerSettings(),
@@ -228,6 +230,7 @@ package app.tictune.core.contract
 interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setPalette(palette: AppPalette)
     suspend fun setSongSort(sort: SongSort)
     suspend fun setExcludedFolders(folders: Set<String>)
     suspend fun updateAnnouncer(transform: (AnnouncerSettings) -> AnnouncerSettings)
@@ -481,10 +484,11 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 - **CA-11.4** Sin voz en español se ve el aviso e Instalar voz abre el instalador del motor.
 
 #### P12 · Ajustes generales
-- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName`, "Hecho con Media3 y Jetpack Compose").
+- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), **Paleta** junto a Tema (Cobre / Menta / Índigo, selección única; cada opción con una muestra de sus colores que no depende de la paleta activa), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName`, "Hecho con Media3 y Jetpack Compose").
 - **CA-12.1** Cambiar el tema se aplica al instante en toda la app y persiste.
 - **CA-12.2** Excluir una carpeta quita sus canciones de Canciones, Álbumes, Artistas, Buscar y de los detalles; volver a incluirla las devuelve.
 - **CA-12.3** Reescanear muestra el progreso y luego la lista actualizada.
+- **CA-12.4** Cambiar la paleta se aplica al instante en toda la app, en tema claro y oscuro, sin reiniciar la app ni detener la música, y persiste tras cerrarla. Por defecto es Cobre.
 
 #### P13 · Notificación y pantalla de bloqueo (sistema)
 - La dibuja Media3: carátula, título, artista, anterior / play‑pausa / siguiente y progreso. La UI no la implementa; el Figma la muestra como referencia.
@@ -497,9 +501,9 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 ### 4.3 Estados visuales comunes
 Biblioteca vacía (P2 y equivalentes en P3/P4), cargando, permiso denegado (P1), búsqueda sin resultados (P7), playlist vacía (P5), sin voz en español (P11). Tema claro y oscuro en todas las pantallas (el Figma dibuja ambos al menos para P2, P8, P9 y P11).
 
-**CA-G.1** Todas las pantallas se ven correctamente en tema claro y oscuro con la paleta elegida.
+**CA-G.1** Todas las pantallas se ven correctamente en tema claro y oscuro con cualquiera de las 3 paletas.
 **CA-G.2** Todos los botones de solo icono tienen `contentDescription` en español y áreas táctiles ≥ 48 dp.
-**CA-G.3** Rotar o cambiar el tema no cierra la app, no detiene la música ni pierde el texto de búsqueda o la pestaña actual.
+**CA-G.3** Rotar o cambiar el tema o la paleta no cierra la app, no detiene la música ni pierde el texto de búsqueda o la pestaña actual.
 **CA-G.4** El contenido no queda debajo de la barra de estado ni de la de navegación (edge‑to‑edge con insets).
 
 ---
@@ -613,6 +617,7 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 | `announcer_duck_level` | Float | `0.3` | 0.1..0.8 |
 | `announcer_voice_name` | String? | ausente (= voz por defecto) | si la voz ya no existe, se usa la por defecto |
 | `theme_mode` | String (`ThemeMode.name`) | `SYSTEM` | valor desconocido → `SYSTEM` |
+| `app_palette` | String (`AppPalette.name`) | `COBRE` | valor desconocido → `COBRE` |
 | `song_sort` | String (`SongSort.name`) | `TITLE` | valor desconocido → `TITLE` |
 | `excluded_folders` | Set\<String\> | vacío | |
 

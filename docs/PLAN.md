@@ -6,7 +6,7 @@ Lo mantiene el Auditor (Claude). Antes de trabajar, cada agente relee `docs/PLAN
 
 ```
 Fase 1  SPEC + PLAN (Claude) ──► el dueño aprueba
-Fase 2  Figma (Command Code) ──► Claude audita ──► el dueño elige paleta y aprueba
+Fase 2  Figma (Command Code) ──► Claude audita ──► el dueño aprueba
 Fase 3a T1 Base (Qoder)
 Fase 3b T2 Player (Qoder)  ∥  T4 Biblioteca + playlists (Command Code)      ← dependen de T1
 Fase 3c T3 TimeAnnouncer (Qoder)  ∥  T5 UI (Antigravity)                    ← dependen de T2 y T4
@@ -40,7 +40,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 ## 2. Tareas
 
 ### T1 · Base — Qoder · rama `feat/T1-base`
-**Depende de:** Fase 2 aprobada (necesita la paleta elegida y los tokens de Figma).
+**Depende de:** Fase 2 aprobada (necesita las variables de color de Cobre y la página Paletas de Figma).
 **Skills:** `android-development`, `tdd` (para `SettingsRepository`), `mobile-android-design` (tema).
 
 **Suyos:** raíz Gradle (`settings.gradle.kts`, `build.gradle.kts`, `gradle/`, `gradlew*`), `app/build.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml`, `TicTuneApplication.kt`, `MainActivity.kt`, `core/**`, `.github/workflows/android.yml`, recursos iniciales (`res/values/strings.xml`, `themes.xml`, iconos de launcher, `ic_notification`) y el **andamiaje** de la tabla de abajo.
@@ -51,7 +51,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 2. Manifiesto completo según SPEC §2.1 (permisos y el `<service>` de `PlaybackService`).
 3. `core/model` y `core/contract` copiados **literalmente** de SPEC §3.3 y §3.4.
 4. `core/fake`: `FakeSettingsRepository`, `FakeLibraryRepository` (≈30 canciones, 5 álbumes, 4 artistas de ejemplo), `FakePlaylistRepository`, `FakePlayerController`, `FakePlaybackStatusSource`, `FakeTimeAnnouncer`. Todos en memoria y con `MutableStateFlow`.
-5. `core/settings/DataStoreSettingsRepository` con las claves, defectos y recortes de SPEC §5.4 (intervalo mínimo 1 si `BuildConfig.DEBUG`, si no 5). Tests con Robolectric o DataStore en un directorio temporal.
+5. `core/settings/DataStoreSettingsRepository` con las claves, defectos y recortes de SPEC §5.4 (incluida `app_palette`) (intervalo mínimo 1 si `BuildConfig.DEBUG`, si no 5). Tests con Robolectric o DataStore en un directorio temporal.
 6. `core/permissions/AudioPermission`: `fun audioPermission(sdkInt: Int): String` y `fun needsNotificationPermission(sdkInt: Int): Boolean`, con tests.
 7. `core/di`: `DataStore<Preferences>`, `Clock` (`Clock.systemDefaultZone()`), `@IoDispatcher`.
 8. Andamiaje (archivos que **pasan al dueño del paquete** al mergear T1):
@@ -64,14 +64,17 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
    | `library/di/LibraryModule.kt` | `LibraryRepository` → `FakeLibraryRepository` | T4 |
    | `playlists/di/PlaylistsModule.kt` | `PlaylistRepository` → `FakePlaylistRepository` | T4 |
 
-9. `ui/` mínimo (después pasa a T5): `ui/theme` (`TicTuneTheme` con los colores claro/oscuro de la paleta elegida en Figma, tipografía M3, **sin** color dinámico, obedece `ThemeMode`), `ui/navigation/Routes.kt` con las rutas de SPEC §4.1, `TicTuneApp` con `Scaffold` + `NavigationBar` de 4 pestañas + pantallas de relleno con su nombre, y un P1 funcional básico (pide permisos y navega).
+9. `ui/` mínimo (después pasa a T5):
+   - `ui/theme`: `TicTuneTheme(palette: AppPalette, themeMode: ThemeMode, content)` con los **6 esquemas de color** (Cobre, Menta e Índigo × claro/oscuro). Cobre sale de las variables de Figma (colección "TicTune / Color", modos Claro y Oscuro); Menta e Índigo salen de los hex de la página Paletas (nodos `16:2` y `16:344`; Cobre es `13:2`). Más `fun colorSchemeFor(palette: AppPalette, dark: Boolean): ColorScheme` para que T5 dibuje las muestras del selector. Tipografía M3, **sin** color dinámico.
+   - `MainActivity` lee `settings` y pasa `palette` y `themeMode` al tema, así un cambio se aplica al instante.
+   - `ui/navigation/Routes.kt` con las rutas de SPEC §4.1, `TicTuneApp` con `Scaffold` + `NavigationBar` de 4 pestañas + pantallas de relleno con su nombre, y un P1 funcional básico (pide permisos y navega).
 10. `.github/workflows/android.yml`: en cada PR y push a `main`, JDK 17, `./gradlew assembleDebug test lintDebug`, y sube `app-debug.apk` como artefacto.
-11. Icono de launcher adaptativo (desde el Figma si existe; si no, uno simple con la paleta) e `ic_notification` monocromo.
+11. Icono de launcher adaptativo (desde el Figma si existe; si no, uno simple con la paleta Cobre) e `ic_notification` monocromo.
 
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde, y el CI en verde en el PR.
-- Tests: `DataStoreSettingsRepositoryTest` (defectos, recortes, persistencia, valores desconocidos) y `AudioPermissionTest` (API 26, 32, 33, 34).
-- Manual en emulador API 34: arranca, pide permisos (CA-1.1 a CA-1.4), se ven las 4 pestañas con relleno, tema claro/oscuro según el sistema.
+- Tests: `DataStoreSettingsRepositoryTest` (defectos, recortes, persistencia, valores desconocidos, incluida `app_palette` → `COBRE`) y `AudioPermissionTest` (API 26, 32, 33, 34).
+- Manual en emulador API 34: arranca, pide permisos (CA-1.1 a CA-1.4), se ven las 4 pestañas con relleno, tema claro/oscuro según el sistema, y las 3 paletas se ven bien al cambiar `palette` en `FakeSettingsRepository` o en DataStore.
 
 ---
 
@@ -151,13 +154,15 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 1. Repasar el Figma aprobado (frames `NN Nombre / Estado / Tema`) y ajustar `ui/theme` a los tokens finales.
 2. Componentes reutilizables en `ui/components`: fila de canción, carátula con marcador, mini‑player, chip del reloj, estados vacíos, bottom sheet de playlists.
 3. Pantallas P1 a P12 (SPEC §4.2), cada una con `XRoute` (con `hiltViewModel()`), `XScreen` sin estado, `XViewModel` y `XUiState` sellado. Previews claro/oscuro con los fakes de `core/fake`.
+   - P12 incluye el selector **Paleta** (SPEC §4.2, CA-12.4): llama a `setPalette()` y dibuja la muestra de cada opción con `colorSchemeFor()`.
 4. Navegación completa (SPEC §4.1), extra `open_player` de la notificación, mini‑player sobre la `NavigationBar`, `rescan()` al conceder permiso, recomprobación del permiso en `ON_RESUME`.
 5. Hasta que T3 esté en `main`, el indicador del reloj y P11 funcionan contra `FakeTimeAnnouncer`; antes del merge, rebase sobre `main` y prueba con el real.
 
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde.
 - Tests: ViewModels con fakes y Turbine (al menos Canciones, Playlist detalle, Buscar con debounce CA-7.2, Reproductor, Ajustes › Decir la hora); 3+ tests de Compose con Robolectric (estado vacío de Canciones, textos del indicador del reloj CA-9.5, Crear deshabilitado con nombre en blanco CA-5.2).
-- Manual: recorrer los criterios CA-1 a CA-12 y CA-G en tema claro y oscuro, y comparar cada pantalla con su frame de Figma.
+- Test de ViewModel de Ajustes generales: elegir una paleta llama a `setPalette()` y el estado la refleja.
+- Manual: recorrer los criterios CA-1 a CA-12 y CA-G en tema claro y oscuro con Cobre y comparar cada pantalla con su frame de Figma; repasar las pantallas principales con Menta e Índigo y comparar sus colores con la página Paletas.
 
 ---
 
@@ -224,18 +229,21 @@ APROBADO = ningún ❌ en la checklist. Cualquier ❌ = CAMBIOS con una lista nu
 **Archivo:** https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`).
 **Skills:** `figma-generate-design`, `mobile-android-design`. Material 3, iconos Material Symbols Rounded, tipografía Roboto (escala tipográfica M3).
 
-### Paso A · Página "Paletas" (luego se espera la elección del dueño)
+### Paso A · Página "Paletas" — **hecho**
+Resultado: Cobre (nodo `13:2`), Menta (`16:2`) e Índigo (`16:344`). **Decisión del dueño:** las 3 van dentro de la app y el usuario elige en Ajustes (por defecto Cobre). El Figma se diseña **solo con Cobre**; la página Paletas queda como fuente de los hex de Menta e Índigo para T1, así que no se borra ni se cambia.
+
+Encargo original:
 - 3 paletas con personalidad distinta y un nombre corto cada una. Cada paleta en **modo claro y oscuro**.
 - Por paleta y modo, los roles de color M3: `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `secondary`, `onSecondary`, `secondaryContainer`, `onSecondaryContainer`, `tertiary`, `onTertiary`, `tertiaryContainer`, `onTertiaryContainer`, `error`, `onError`, `errorContainer`, `onErrorContainer`, `surface`, `onSurface`, `surfaceVariant`, `onSurfaceVariant`, `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `outline`, `outlineVariant`, `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`. Con su hex visible.
 - Contraste mínimo WCAG AA (4.5:1 texto normal) en cada par `on*`/fondo.
 - Junto a cada paleta, una muestra pequeña: mini‑player y una fila de canción en claro y oscuro.
-- Al terminar el paso A, reporta y **espera**: el dueño elige la paleta.
+- Al terminar el paso A, reporta y **espera** la decisión del dueño.
 
-### Paso B · Sistema y pantallas (con la paleta elegida)
-1. **Variables:** colección "TicTune / Color" con modos `Claro` y `Oscuro` y los roles de arriba; los frames usan variables, no hex sueltos.
+### Paso B · Sistema y pantallas (solo con Cobre)
+1. **Variables:** colección "TicTune / Color" con modos `Claro` y `Oscuro` y los roles de arriba, con los valores de **Cobre** de la página Paletas. Los frames usan variables, no hex sueltos. Menta e Índigo **no** llevan variables ni pantallas.
 2. **Página "Componentes":** barra superior, `NavigationBar` de 4 pestañas, fila de canción (normal, sonando, con ⋮), tarjeta de álbum, fila de artista, fila de playlist, mini‑player, controles del reproductor (aleatorio y repetir en sus estados), chip del reloj (4 estados de CA-9.5), bottom sheet, diálogo, estados vacíos, icono de la app (adaptativo: fondo + primer plano).
-3. **Páginas "Pantallas · Claro" y "Pantallas · Oscuro":** frames de 360 × 800 nombrados `NN Nombre / Estado / Tema` (p. ej. `02 Canciones / Normal / Claro`):
-   - Claro: P1 a P13 completas, incluidos los detalles de álbum, artista y playlist (con su modo edición) y la pantalla de carpetas excluidas.
+3. **Páginas "Pantallas · Claro" y "Pantallas · Oscuro"**, con la paleta **Cobre**: frames de 360 × 800 nombrados `NN Nombre / Estado / Tema` (p. ej. `02 Canciones / Normal / Claro`):
+   - Claro: P1 a P13 completas, incluidos los detalles de álbum, artista y playlist (con su modo edición) y la pantalla de carpetas excluidas. P12 muestra el selector **Paleta** junto a Tema: Cobre / Menta / Índigo, cada una con su muestra de color tomada de la página Paletas.
    - Oscuro: como mínimo P2, P8 (dentro de P2), P9 y P11.
 4. **Página "Estados":** biblioteca vacía, cargando, permiso denegado, búsqueda sin resultados, playlist vacía y sin voz en español.
 5. Textos reales en español de SPEC §4.2 (no lorem ipsum), datos de ejemplo verosímiles.
