@@ -7,7 +7,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 0: preparación | Plancito | Hecha | repo, entorno, modelos, Figma MCP y skills verificados por los 4 agentes |
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
-| T1 Base | Qoder | Pendiente | |
+| T1 Base | Qoder | CAMBIOS (ronda 1 de 2) | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5). Auditoría del 2026-11-26: 4 cambios que bloquean (comentarios de contrato, quitar el cambio a `docs/`, barra de estado según el tema, datos de ejemplo en 2 fakes). Desvíos aceptados abajo, en "T1 · desvíos aceptados" |
 | T2 Player | Qoder | Pendiente | |
 | T3 TimeAnnouncer | Qoder | Pendiente | |
 | T4 Biblioteca + playlists | Command Code | Pendiente | |
@@ -105,6 +105,22 @@ Auditado el 2026-11-26, ronda 2. Todo frame mide 360 × 800 y se llama `NN Nombr
 6. **P13:** la notificación la dibuja el sistema con Media3 (`DefaultMediaNotificationProvider`). El frame solo sirve de referencia de contenido; no se programa a mano.
 7. **Instancias:** casi ninguna pantalla usa instancias de los componentes. En código, cada componente es un único composable reutilizado en todas las pantallas.
 8. **Paletas:** solo el selector Paleta de P12 dibuja Menta e Índigo, con muestras fijas que no cambian con la paleta activa. Durante la auditoría se quitaron del Figma la página "Paletas en uso" y los modos Menta/Índigo de las variables, como pide PLAN §4 Paso B. Para Menta e Índigo vale la página Paletas.
+
+## T1 · desvíos aceptados
+
+Aceptados por el Auditor en la ronda 1 del PR #5. Nadie sube estas versiones por los avisos de lint (`GradleDependency`, `NewerVersionAvailable`) sin pasar por el Auditor.
+
+- **`android.disallowKotlinSourceSets=false`** (`gradle.properties`): provisional.
+  - Por qué: AGP 9.5 con Kotlin integrado rechaza las fuentes que KSP registra por `KotlinSourceSet`.
+  - Cuándo se revisa: en la Fase 4 o al subir AGP o KSP.
+  - Salida limpia: una versión de KSP que use `AndroidSourceSet.kotlin`.
+- **Compose BOM `2026.09.00`**: la `2026.11.01` exige compileSdk 37.1, y SPEC §2 fija la plataforma `android-37.0`.
+- **Coil `3.4.0`**: 3.5+ arrastra `kotlin-stdlib 2.4`, que el compilador Kotlin 2.2 de AGP 9.5 no lee. Por lo mismo, coroutines `1.10.2` y serialization `1.9.0` no están en la última versión.
+- **Permiso transitivo `ACCESS_NETWORK_STATE`**: lo añade Media3 (`media3-exoplayer`/`media3-common`) al manifiesto fusionado. No es `INTERNET`; ExoPlayer solo lo usa para saber el tipo de red.
+
+No son desvíos:
+- El test de DataStore con Robolectric: lo permite PLAN T1 paso 5.
+- Los hex de Menta e Índigo: coinciden los 186 valores con la página Paletas.
 
 ## Decisiones del dueño
 
