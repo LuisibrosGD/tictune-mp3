@@ -18,7 +18,6 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
-        vectorDrawables.useSupportLibrary = true
     }
 
     buildTypes {
@@ -90,7 +89,6 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
-    ksp(libs.androidx.hilt.compiler)
 
     implementation(libs.coil.compose)
 
