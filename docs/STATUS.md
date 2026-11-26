@@ -7,7 +7,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 0: preparación | Plancito | Hecha | repo, entorno, modelos, Figma MCP y skills verificados por los 4 agentes |
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
-| T1 Base | Qoder | Pendiente | |
+| T1 Base | Qoder | En revisión | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5); desvíos: `android.disallowKotlinSourceSets=false` (KSP + Kotlin integrado), Compose BOM 2026.09.00 (2026.11.01 pide compileSdk 37.1) y Coil 3.4.0 (3.5+ pide stdlib 2.4) |
 | T2 Player | Qoder | Pendiente | |
 | T3 TimeAnnouncer | Qoder | Pendiente | |
 | T4 Biblioteca + playlists | Command Code | Pendiente | |
