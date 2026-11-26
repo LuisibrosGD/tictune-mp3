@@ -13,9 +13,21 @@ class FakePlaylistRepository(
     private val libraryRepository: LibraryRepository,
 ) : PlaylistRepository {
 
-    private val playlists = MutableStateFlow<List<Playlist>>(emptyList())
-    private val entries = MutableStateFlow<Map<Long, List<Long>>>(emptyMap())
-    private var nextId = 1L
+    private val playlists = MutableStateFlow(
+        listOf(
+            Playlist(1, "Favoritas", 3, 1_700_000_000_000, 1_700_100_000_000),
+            Playlist(2, "Para el coche", 4, 1_700_000_100_000, 1_700_200_000_000),
+            Playlist(3, "Nuevas", 2, 1_700_000_200_000, 1_700_050_000_000),
+        ),
+    )
+    private val entries = MutableStateFlow(
+        mapOf(
+            1L to listOf(1001L, 1003L, 1005L),
+            2L to listOf(1002L, 1004L, 1006L, 1007L),
+            3L to listOf(1008L, 1009L),
+        ),
+    )
+    private var nextId = 4L
 
     override fun observePlaylists(): Flow<List<Playlist>> =
         playlists.map { list -> list.sortedByDescending { it.updatedAtEpochMs } }

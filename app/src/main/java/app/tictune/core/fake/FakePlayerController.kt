@@ -27,7 +27,7 @@ class FakePlayerController : PlayerController {
         }
         val ordered = if (shuffle) songs.shuffled() else songs
         queueState.value = ordered.map { QueueEntry(UUID.randomUUID().toString(), it) }
-        val index = if (shuffle) ordered.indices.random() else startIndex.coerceIn(0, ordered.lastIndex)
+        val index = if (shuffle) 0 else startIndex.coerceIn(0, ordered.lastIndex)
         playbackStateState.update { it.copy(shuffleEnabled = shuffle) }
         publish(index, isPlaying = true)
     }

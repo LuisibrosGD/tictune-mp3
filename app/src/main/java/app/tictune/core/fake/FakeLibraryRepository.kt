@@ -52,7 +52,7 @@ class FakeLibraryRepository : LibraryRepository {
             artistName = "Café de Medianoche",
             year = 2018,
             folder = "Music/Café de Medianoche/",
-            songs = listOf("Café de medianoche", "Sabor amargo", "Llueve en la ciudad", "Taza vacía", "Ultima ronda", "Acordes de humo"),
+            songs = listOf("Café de medianoche", "Sabor amargo", "Llueve en la ciudad", "Taza vacía", "Última ronda", "Acordes de humo"),
         ),
         AlbumSpec(
             id = 104,
