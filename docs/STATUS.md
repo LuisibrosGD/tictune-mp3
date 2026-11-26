@@ -6,7 +6,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 |---|---|---|---|
 | Fase 0: preparación | Plancito | Hecha | repo, entorno, modelos, Figma MCP y skills verificados por los 4 agentes |
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
-| Fase 2: Figma | Command Code | En curso | Paso A hecho: página Paletas con Cobre (`13:2`), Menta (`16:2`) e Índigo (`16:344`). Paso B: sistema y pantallas solo con Cobre |
+| Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
 | T1 Base | Qoder | Pendiente | |
 | T2 Player | Qoder | Pendiente | |
 | T3 TimeAnnouncer | Qoder | Pendiente | |
@@ -15,6 +15,96 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 4: auditoría final + APK | Claude / Qoder | Pendiente | |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
+
+## Figma · ids para T1 y T5
+
+Auditado el 2026-11-26, ronda 2. Todo frame mide 360 × 800 y se llama `NN Nombre / Estado / Tema`.
+
+**T1 (tema)**
+- Colección de variables `TicTune / Color` (`VariableCollectionId:20:2`): 31 roles M3 con los valores de Cobre, en los modos `Claro` (`20:0`) y `Oscuro` (`20:1`).
+- Página **Paletas** (`0:1`), frame `12:2`: hex de los 31 roles en claro y oscuro para Cobre (`13:2`), Menta (`16:2`) e Índigo (`16:344`). De aquí salen los 6 `ColorScheme` de `colorSchemeFor()`.
+- Texto: Roboto con los 13 estilos de la escala M3.
+- Icono de la app: `24:100` (fondo) y `24:101` (primer plano).
+
+**T5 (UI)**
+- **Componentes** (`21:2`):
+
+  | Componente | Id |
+  |---|---|
+  | Barra superior | `22:2` |
+  | NavigationBar | `22:10` |
+  | Fila de canción, Normal y Sonando | `23:2`, `23:13` |
+  | Tarjeta de álbum | `23:24` |
+  | Mini-player | `23:30` |
+  | Chip del reloj: Activado sonando, Activado en pausa, Apagado, Falta la voz | `23:47`, `23:51`, `23:55`, `23:59` |
+  | Fila de artista | `24:2` |
+  | Fila de playlist | `24:9` |
+  | Controles del reproductor | `24:16` |
+  | Bottom sheet · Agregar a playlist | `24:38` |
+  | Diálogo · Nueva playlist | `24:68` |
+  | Estado vacío · Biblioteca | `24:78` |
+  | Estado vacío · Búsqueda sin resultados | `24:86` |
+  | Estado · Sin voz en español | `24:92` |
+  | Menú por canción | `55:2` |
+  | Diálogo · Eliminar playlist | `55:31` |
+  | Hoja · Intervalo (P11) | `58:2` |
+  | Aleatorio {Apagado, Activado} | `66:73` |
+  | Repetir {Apagado, Todo, Una} | `66:83` |
+
+- **Pantallas** (Claro en `21:3`, Oscuro en `21:4`):
+
+  | Pantalla | Claro | Oscuro |
+  |---|---|---|
+  | P1 Permisos · Primer arranque | `26:2` | `36:162` |
+  | P1 Permisos · Denegado | `26:13` | `36:173` |
+  | P2 Canciones · Normal | `29:2` | `36:185` |
+  | P2 Canciones · Biblioteca vacía | `29:135` | `36:318` |
+  | P2 Canciones · Cargando | `30:2` | `36:378` |
+  | P3 Álbumes | `30:37` | `36:413` |
+  | P3 Detalle de álbum | `30:120` | `36:496` |
+  | P4 Artistas | `30:208` | `36:584` |
+  | P4 Detalle de artista | `30:287` | `36:663` |
+  | P5 Playlists · Normal | `32:2` | `36:743` |
+  | P5 Playlists · Vacío | `32:85` | `36:826` |
+  | P5 Detalle de playlist · Normal | `32:127` | `36:868` |
+  | P5 Detalle de playlist · Edición | `53:2` | `53:146` |
+  | P6 Agregar a playlist | `33:2` | `36:964` |
+  | P7 Buscar · Resultados | `33:72` | `36:1034` |
+  | P7 Buscar · Sin resultados | `33:136` | `36:1098` |
+  | P8 Mini-player | `33:156` | `36:1118` |
+  | P9 Reproductor | `35:2` | `36:1251` |
+  | P10 Cola | `35:51` | `36:1300` |
+  | P11 Decir la hora | `36:2` | `36:1373` |
+  | P12 Ajustes | `36:59` | `36:1430` |
+  | P12 Carpetas excluidas | `66:84` | `66:140` |
+  | P13 Notificación | `36:137` | `36:1508` |
+
+- **Estados** (`21:5`), solo en claro:
+
+  | Estado | Id |
+  |---|---|
+  | Biblioteca vacía | `36:1533` |
+  | Cargando | `36:1593` |
+  | Permiso denegado | `36:1628` |
+  | Búsqueda sin resultados | `36:1640` |
+  | Playlist vacía | `36:1660` |
+  | Sin voz en español | `36:1702` |
+
+**Notas para T5.** No bloquean la aprobación, pero el código debe hacer lo correcto en estos casos:
+1. **Iconos de Repetir:** en `66:83`, Apagado y Todo usan por error el icono "repetir una" (con el 1). En código van `Icons.Rounded.Repeat` para Apagado y Todo y `Icons.Rounded.RepeatOne` para Una. Apagado se tiñe con `onSurfaceVariant`; Todo y Una van sobre `secondaryContainer`.
+2. **Contorno negro en iconos:** los iconos añadidos en la ronda 2 tienen un trazo negro de 1 px que no sale de ninguna variable. Afecta a:
+   - los componentes Aleatorio, Repetir, Menú por canción y Controles del reproductor;
+   - P5 Normal y Edición, P10, P11, P12 Carpetas excluidas y P13.
+
+   Usa Material Symbols Rounded sin contorno, teñidos con el `colorScheme`.
+3. **P5 Edición en oscuro** (`53:146`): no copies esa versión.
+   - Tiene dos columnas de asas, un lápiz junto a **Listo** y la fila que se desliza en color `error`.
+   - La referencia es `53:2`: una sola columna de asas, solo **Listo** y la fila que se desliza en `primaryContainer`.
+4. **Mini-player:** `30:37`, `30:120` y `30:287` lo dibujan sin pausa ni siguiente, y sus copias en oscuro igual. Usa un único composable según el componente `23:30`, que sí los tiene.
+5. **Hoja Intervalo** (`58:2`): el selector de minutos (5–180, pasos de 5) solo se activa con **Personalizado**.
+6. **P13:** la notificación la dibuja el sistema con Media3 (`DefaultMediaNotificationProvider`). El frame solo sirve de referencia de contenido; no se programa a mano.
+7. **Instancias:** casi ninguna pantalla usa instancias de los componentes. En código, cada componente es un único composable reutilizado en todas las pantallas.
+8. **Paletas:** solo el selector Paleta de P12 dibuja Menta e Índigo, con muestras fijas que no cambian con la paleta activa. Durante la auditoría se quitaron del Figma la página "Paletas en uso" y los modos Menta/Índigo de las variables, como pide PLAN §4 Paso B. Para Menta e Índigo vale la página Paletas.
 
 ## Decisiones del dueño
 
