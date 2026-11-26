@@ -33,6 +33,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
    - ruta del APK debug (`app/build/outputs/apk/debug/app-debug.apk`) y el enlace al artefacto del CI;
    - lo que quedó pendiente o las dudas.
 7. Eres dueño del PR hasta que el Auditor lo aprueba: corriges sus CAMBIOS en la misma rama (máximo 2 rondas; después decide el dueño). Nunca mergeas tú.
+8. **Sin coautores:** ningún commit lleva líneas `Co-Authored-By:` ni otra atribución de agentes o herramientas (Claude, Qoder, Command Code, Antigravity u otros), y el cuerpo del PR no lleva firmas tipo "Generated with…". Si tu herramienta las añade sola, desactívalo o quítalas antes del push (`git commit --amend` o rebase de tu propia rama).
 
 ---
 
@@ -187,6 +188,7 @@ Cada punto se marca ✅, ❌ o N/A con su evidencia (archivo:línea, salida de c
 5. **Sin código muerto:** nada comentado, sin clases ni funciones sin uso, sin TODOs sin dueño, sin logs de depuración ruidosos.
 6. **Permisos y ciclo de vida:** permisos según SPEC §2.1; nada de trabajo en el hilo principal; corrutinas en scopes con ciclo de vida (`viewModelScope`, scope del servicio); recursos liberados (TTS, player, observers); `collectAsStateWithLifecycle` en la UI.
 7. **Arquitectura:** la UI solo usa `core/contract`; flujo unidireccional; Hilt en el paquete del dueño; sin dependencias nuevas sin aprobar.
+8. **Sin coautores:** `git log --format=%B origin/main..HEAD | grep -i -E "co-authored-by|generated with"` no devuelve nada, y el cuerpo del PR tampoco tiene firmas de agentes.
 
 ### 3.2 Formato del veredicto
 Se publica como comentario en el PR (`gh pr review --comment` o `gh pr comment`) y se reporta al coordinador:
