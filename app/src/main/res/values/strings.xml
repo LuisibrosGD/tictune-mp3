@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TicTune</string>
+
+    <string name="tab_songs">Canciones</string>
+    <string name="tab_albums">Álbumes</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_playlists">Playlists</string>
+
+    <string name="action_search">Buscar</string>
+    <string name="action_settings">Ajustes</string>
+
+    <string name="permissions_title">Necesitamos acceso a tu música</string>
+    <string name="permissions_body">TicTune solo lee los archivos de audio de tu teléfono. No sube nada a internet.</string>
+    <string name="permissions_allow">Permitir</string>
+    <string name="permissions_denied">Sin acceso a tu música no podemos mostrar tus canciones</string>
+    <string name="permissions_open_settings">Abrir ajustes</string>
+    <string name="permissions_retry">Intentar de nuevo</string>
+
+    <string name="title_album">Álbum %1$d</string>
+    <string name="title_artist">Artista %1$d</string>
+    <string name="title_playlist">Playlist %1$d</string>
+    <string name="title_search">Buscar</string>
+    <string name="title_player">Reproductor</string>
+    <string name="title_queue">Cola</string>
+    <string name="title_settings">Ajustes</string>
+    <string name="title_announcer_settings">Decir la hora</string>
+</resources>
