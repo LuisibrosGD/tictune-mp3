@@ -8,9 +8,9 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
 | T1 Base | Qoder | Hecha | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5), mergeado el 2026-11-26. Aprobado en la ronda 2: los 4 bloqueantes y los menores pedidos, resueltos. `core/model`, `core/contract` y `core/fake` quedan congelados. Desvíos y pendientes abajo, en "T1 · desvíos aceptados" y "T1 · pendientes para T5 y Fase 4" |
-| T2 Player | Antigravity | En curso | Fase 3b, en paralelo con T4. Pasó de Qoder a Antigravity el 2026-11-27 |
+| T2 Player | Antigravity (arreglos de la ronda 2: Claude Sonnet) | Aprobada; [PR #12](https://github.com/LuisibrosGD/tictune-mp3/pull/12) listo para merge | [PR #10](https://github.com/LuisibrosGD/tictune-mp3/pull/10) mergeado el 2026-11-27 hasta `7300f88`; el resto llega en el PR #12. Aprobado en la ronda 2 (2026-11-27): el cierre de la app al quitar y mover con aleatorio (B1), la guía de prueba del dueño (B2), el código muerto (M1), los comandos vacíos de `onConnect` y el doble toque al acabar la cola, resueltos; 120 tests en total. Con el PR #12 en `main`, la Fase 3b queda lista para la prueba del dueño con la pantalla de depuración (pasos en el cuerpo del PR #12). Desvíos y pendientes abajo, en "T2 · desvíos aceptados" y "T2 · pendientes para T5"; la rama remota `feat/T2-player` sobra |
 | T3 TimeAnnouncer | Command Code | Pendiente | Fase 3c, en paralelo con T5; Command Code la empieza al terminar T4. Pasó de Qoder a Command Code el 2026-11-27 |
-| T4 Biblioteca + playlists | Command Code | Aprobada, lista para merge | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9). Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
+| T4 Biblioteca + playlists | Command Code | Hecha | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9), mergeado el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
 | T5 UI | Antigravity | Pendiente | Fase 3c; Antigravity la empieza al terminar T2 |
 | Fase 4: auditoría final + APK | Claude / Command Code | Pendiente | La firma del APK pasó de Qoder a Command Code el 2026-11-27. Al final, el dueño prueba el APK release |
 
@@ -155,6 +155,26 @@ No bloquearon el merge del PR #5. Las rutas son de `app/src/main/`.
 
 **Fase 4**
 - Revisar `android.disallowKotlinSourceSets=false` (ver "T1 · desvíos aceptados").
+
+## T2 · desvíos aceptados
+
+Aceptados por el Auditor en los PR #10 y #12.
+
+- **CA-R.8 con Toast en vez de Snackbar:** el contrato congelado (`PlayerController`/`PlaybackState`) no tiene canal de errores para la UI. CA-R.8 admite "aviso". El Toast nuevo reemplaza al anterior. Si en la v2 el contrato gana un canal de eventos, T5 lo pasa a Snackbar.
+- **`app/src/debug/AndroidManifest.xml`:** declara `PlayerDebugActivity` (segundo icono, "TicTune Player (debug)"). No toca el manifiesto principal y no entra al release.
+- **Tests de la pantalla de depuración en `app/src/testDebug/`:** `src/debug` no existe en release.
+- **CA-R.7:** solo `stop()` tiene test. `start()` se revisó en el código; se podrá ver cuando llegue T3.
+- **Posición cada 250 ms:** cumple "al menos cada 500 ms" de SPEC §3.4.
+
+## T2 · pendientes para T5
+
+No bloquearon la aprobación.
+
+1. **`open_player` (CA-13.3):** `MainActivity` aún no lee el extra. La intención de la notificación usa `SINGLE_TOP|CLEAR_TOP`, así que hay que leerlo en `onCreate` y en `onNewIntent` y abrir el Reproductor. `MainActivity` es de T1: si T5 lo toca, lo declara en su PR.
+2. **`playSongs(shuffle = false)` apaga el aleatorio.** Es coherente con CA-2.3 (la cola queda en el orden visible), pero el botón Aleatorio de P9 se ve apagado después de tocar una canción.
+3. **La pantalla de depuración se queda** en `app/src/debug` hasta la Fase 4. No se toca desde `ui/`.
+4. **Prueba del dueño, CA-R.4 (O5):** el `PlayerController` singleton mantiene el servicio enlazado mientras vive el proceso. Si al pausar y quitar la app la notificación no desaparece, se corrige en una rama `fix/T2-…`.
+5. **Conexión fallida (resto de O4):** si `buildAsync` falla, las órdenes en cola esperan a la siguiente orden. Solo se arregla si la prueba del dueño lo muestra.
 
 ## T4 · desvíos aceptados
 
