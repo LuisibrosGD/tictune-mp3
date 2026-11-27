@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_track_error_skipped">No se pudo reproducir «%1$s»; se saltó</string>
+    <string name="player_track_error_skipped_unknown">No se pudo reproducir la pista; se saltó</string>
+    <string name="player_notification_channel_name">Reproducción</string>
+</resources>
