@@ -39,4 +39,7 @@ data object Queue
 data object Settings
 
 @Serializable
+data object ExcludedFolders
+
+@Serializable
 data object AnnouncerSettings

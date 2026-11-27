@@ -1,0 +1,76 @@
+package app.tictune.ui.announcer
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.tictune.core.contract.SettingsRepository
+import app.tictune.core.contract.TimeAnnouncer
+import app.tictune.core.model.AnnouncerSettings
+import app.tictune.core.model.TtsState
+import app.tictune.core.model.TtsVoice
+import app.tictune.ui.common.AnnouncerIndicator
+import app.tictune.ui.common.announcerIndicator
+import app.tictune.ui.common.asUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+sealed interface AnnouncerSettingsUiState {
+    data object Loading : AnnouncerSettingsUiState
+    data class Content(
+        val settings: AnnouncerSettings,
+        val voices: List<TtsVoice>,
+        val indicator: AnnouncerIndicator,
+        /** Sin voz en español: aviso con «Instalar voz» y sin «Probar» (CA-11.4). */
+        val missingVoice: Boolean,
+    ) : AnnouncerSettingsUiState
+}
+
+@HiltViewModel
+class AnnouncerSettingsViewModel @Inject constructor(
+    private val settingsRepository: SettingsRepository,
+    private val timeAnnouncer: TimeAnnouncer,
+) : ViewModel() {
+
+    val uiState: StateFlow<AnnouncerSettingsUiState> = combine(
+        settingsRepository.settings,
+        timeAnnouncer.status,
+        timeAnnouncer.voices,
+    ) { settings, status, voices ->
+        AnnouncerSettingsUiState.Content(
+            settings = settings.announcer,
+            voices = voices,
+            indicator = announcerIndicator(status),
+            missingVoice = status.ttsState == TtsState.NO_SPANISH_VOICE,
+        )
+    }.asUiState(viewModelScope, AnnouncerSettingsUiState.Loading)
+
+    private val failedTests = Channel<Unit>(Channel.BUFFERED)
+    val testFailed: Flow<Unit> = failedTests.receiveAsFlow()
+
+    fun onEnabledChange(enabled: Boolean) = update { it.copy(enabled = enabled) }
+
+    fun onIntervalChange(minutes: Int) = update { it.copy(intervalMinutes = minutes) }
+
+    fun onAlignChange(align: Boolean) = update { it.copy(alignToClock = align) }
+
+    fun onVoiceVolumeChange(volume: Float) = update { it.copy(voiceVolume = volume) }
+
+    fun onDuckLevelChange(level: Float) = update { it.copy(musicDuckLevel = level) }
+
+    fun onVoiceSelected(name: String?) = update { it.copy(voiceName = name) }
+
+    fun onTest() {
+        viewModelScope.launch {
+            if (!timeAnnouncer.speakTest()) failedTests.send(Unit)
+        }
+    }
+
+    private fun update(transform: (AnnouncerSettings) -> AnnouncerSettings) {
+        viewModelScope.launch { settingsRepository.updateAnnouncer(transform) }
+    }
+}
