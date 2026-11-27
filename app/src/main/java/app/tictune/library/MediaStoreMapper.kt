@@ -39,7 +39,7 @@ internal object MediaStoreMapper {
         }
     }
 
-    fun readRow(cursor: Cursor, storageRoot: String): LibraryTrack? {
+    private fun readRow(cursor: Cursor, storageRoot: String): LibraryTrack? {
         val id = cursor.longOrNull(MediaStore.Audio.Media._ID) ?: return null
         val durationMs = cursor.longOrNull(MediaStore.Audio.Media.DURATION) ?: return null
         if (durationMs < MIN_DURATION_MS) return null
@@ -73,14 +73,14 @@ internal object MediaStoreMapper {
         )
     }
 
-    fun folder(cursor: Cursor, storageRoot: String): String {
+    private fun folder(cursor: Cursor, storageRoot: String): String {
         val relativePath = cursor.textOrNull(MediaStore.Audio.Media.RELATIVE_PATH)
         if (!relativePath.isNullOrBlank()) return normalizeFolder(relativePath)
         val data = cursor.textOrNull(MediaStore.Audio.Media.DATA) ?: return ""
         return relativeFolderFromData(data, storageRoot)
     }
 
-    fun relativeFolderFromData(data: String, storageRoot: String): String {
+    private fun relativeFolderFromData(data: String, storageRoot: String): String {
         val path = data.replace('\\', '/')
         val root = storageRoot.replace('\\', '/').trimEnd('/')
         val withoutRoot = when {
@@ -92,7 +92,7 @@ internal object MediaStoreMapper {
         return normalizeFolder(withoutRoot.substringBeforeLast('/', missingDelimiterValue = ""))
     }
 
-    fun normalizeFolder(folder: String): String {
+    private fun normalizeFolder(folder: String): String {
         val clean = folder.replace('\\', '/').trim('/')
         return if (clean.isEmpty()) "" else "$clean/"
     }
