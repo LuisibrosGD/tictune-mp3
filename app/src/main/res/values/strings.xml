@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">TicTune</string>
 
+    <!-- Pestañas y barras -->
     <string name="tab_songs">Canciones</string>
     <string name="tab_albums">Álbumes</string>
     <string name="tab_artists">Artistas</string>
@@ -9,7 +10,18 @@
 
     <string name="action_search">Buscar</string>
     <string name="action_settings">Ajustes</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_sort">Ordenar</string>
+    <string name="action_more">Más opciones</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_create">Crear</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_play">Reproducir</string>
+    <string name="action_shuffle">Aleatorio</string>
+    <string name="action_change">Cambiar</string>
 
+    <!-- P1 · Permisos -->
     <string name="permissions_title">Necesitamos acceso a tu música</string>
     <string name="permissions_body">TicTune solo lee los archivos de audio de tu teléfono. No sube nada a internet.</string>
     <string name="permissions_allow">Permitir</string>
@@ -17,12 +29,161 @@
     <string name="permissions_open_settings">Abrir ajustes</string>
     <string name="permissions_retry">Intentar de nuevo</string>
 
-    <string name="title_album">Álbum %1$d</string>
-    <string name="title_artist">Artista %1$d</string>
-    <string name="title_playlist">Playlist %1$d</string>
-    <string name="title_search">Buscar</string>
-    <string name="title_player">Reproductor</string>
-    <string name="title_queue">Cola</string>
-    <string name="title_settings">Ajustes</string>
-    <string name="title_announcer_settings">Decir la hora</string>
+    <!-- P2 · Canciones y estados comunes -->
+    <string name="library_loading">Cargando tu música…</string>
+    <string name="library_empty_title">No encontramos música en tu teléfono</string>
+    <string name="library_empty_body">Copia archivos de audio a la carpeta Music y vuelve a intentarlo.</string>
+    <string name="library_rescan">Reescanear</string>
+    <string name="songs_shuffle_all">Aleatorio todo</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_recent">Recientes</string>
+    <string name="sort_selected">Orden elegido</string>
+
+    <!-- Filas y menú por canción -->
+    <string name="song_subtitle">%1$s · %2$s</string>
+    <string name="song_options">Opciones de %1$s</string>
+    <string name="song_menu_add_to_playlist">Agregar a playlist</string>
+    <string name="song_menu_go_to_album">Ir al álbum</string>
+    <string name="song_menu_go_to_artist">Ir al artista</string>
+    <string name="song_menu_remove_from_playlist">Quitar de la playlist</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%1$d canción</item>
+        <item quantity="other">%1$d canciones</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%1$d álbum</item>
+        <item quantity="other">%1$d álbumes</item>
+    </plurals>
+    <string name="counts_joined">%1$s · %2$s</string>
+
+    <!-- P3 y P4 · Detalles -->
+    <string name="album_gone">El álbum ya no está disponible</string>
+    <string name="artist_gone">El artista ya no está disponible</string>
+    <string name="section_albums">Álbumes</string>
+    <string name="section_songs">Canciones</string>
+    <string name="section_artists">Artistas</string>
+
+    <!-- P5 y P6 · Playlists -->
+    <string name="playlists_new">Nueva playlist</string>
+    <string name="playlists_empty_title">Aún no tienes playlists</string>
+    <string name="playlists_empty_body">Crea una y organiza tu música como quieras.</string>
+    <string name="playlists_empty_create">Crear playlist</string>
+    <string name="playlist_name_hint">Ponle un nombre a tu playlist</string>
+    <string name="playlist_name_label">Nombre</string>
+    <string name="playlist_rename_title">Renombrar playlist</string>
+    <string name="playlist_edit">Editar</string>
+    <string name="playlist_done">Listo</string>
+    <string name="playlist_rename">Renombrar</string>
+    <string name="playlist_delete">Eliminar</string>
+    <string name="playlist_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="playlist_delete_body">Las canciones no se borran del teléfono.</string>
+    <string name="playlist_empty">Esta playlist está vacía</string>
+    <string name="playlist_updated_today">Actualizada hoy</string>
+    <string name="playlist_updated_yesterday">Actualizada ayer</string>
+    <string name="playlist_updated_on">Actualizada el %1$s</string>
+    <string name="playlist_song_removed">Canción quitada</string>
+    <string name="playlist_undo">Deshacer</string>
+    <string name="playlist_added">Agregada a «%1$s»</string>
+    <string name="playlist_already_there">Ya estaba en «%1$s»</string>
+    <string name="drag_handle">Arrastrar para reordenar %1$s</string>
+    <string name="drag_move_up">Subir</string>
+    <string name="drag_move_down">Bajar</string>
+
+    <!-- P7 · Buscar -->
+    <string name="search_hint">Buscar en tu música</string>
+    <string name="search_clear">Borrar búsqueda</string>
+    <string name="search_initial">Busca canciones, álbumes o artistas</string>
+    <string name="search_no_results_title">Sin resultados para «%1$s»</string>
+    <string name="search_no_results_body">Prueba con otra palabra o revisa las carpetas excluidas.</string>
+    <string name="search_show_all">Ver todo</string>
+
+    <!-- P8 y P9 · Reproductor -->
+    <string name="player_open">Abrir el reproductor</string>
+    <string name="player_close">Bajar</string>
+    <string name="player_now_playing">Reproduciendo</string>
+    <string name="player_play">Reproducir</string>
+    <string name="player_pause">Pausar</string>
+    <string name="player_next">Siguiente</string>
+    <string name="player_previous">Anterior</string>
+    <string name="player_progress">Posición de la canción</string>
+    <string name="player_shuffle_on">Aleatorio activado</string>
+    <string name="player_shuffle_off">Aleatorio desactivado</string>
+    <string name="player_repeat_off">Repetir apagado</string>
+    <string name="player_repeat_all">Repetir todo</string>
+    <string name="player_repeat_one">Repetir una</string>
+    <string name="player_queue">Cola</string>
+
+    <string name="clock_next">Próximo anuncio %1$s</string>
+    <string name="clock_paused">Decir la hora: en pausa</string>
+    <string name="clock_off">Decir la hora: apagado</string>
+    <string name="clock_missing_voice">Decir la hora: falta la voz</string>
+
+    <!-- P10 · Cola -->
+    <string name="queue_playing">Sonando</string>
+
+    <!-- P11 · Decir la hora -->
+    <string name="announcer_title">Decir la hora</string>
+    <string name="announcer_only_while_playing_short">Solo mientras suena música</string>
+    <string name="announcer_interval_section">Intervalo</string>
+    <string name="announcer_interval_every">Cada %1$s</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <string name="announcer_interval_custom">Personalizado</string>
+    <string name="announcer_interval_custom_range">Minutos (5–180)</string>
+    <string name="announcer_interval_value">%1$d min</string>
+    <string name="announcer_interval_less">Menos minutos</string>
+    <string name="announcer_interval_more">Más minutos</string>
+    <string name="announcer_align_title">Alinear al reloj</string>
+    <string name="announcer_align_help">Anuncia en horas exactas: en punto, y quince, y treinta…</string>
+    <string name="announcer_volume_section">Volumen de la voz</string>
+    <string name="announcer_percent">%1$d %%</string>
+    <string name="announcer_duck_section">Bajar la música</string>
+    <string name="announcer_duck_title">Bajar la música mientras habla</string>
+    <string name="announcer_duck_remaining">Queda al %1$d %% del volumen</string>
+    <string name="announcer_duck_little">un poco</string>
+    <string name="announcer_duck_lot">mucho</string>
+    <string name="announcer_voice_section">Voz</string>
+    <string name="announcer_voice_default">Voz predeterminada</string>
+    <string name="announcer_voice_default_help">La que elija el motor de voz</string>
+    <string name="announcer_voice_network">%1$s · requiere red</string>
+    <string name="announcer_voice_settings">Ajustes de voz del sistema</string>
+    <string name="announcer_test">Probar</string>
+    <string name="announcer_test_failed">La voz aún no está lista</string>
+    <string name="announcer_note">Solo anuncia mientras suena música</string>
+    <string name="announcer_status_next">Próximo anuncio: %1$s</string>
+    <string name="announcer_status_paused">En pausa</string>
+    <string name="announcer_status_off">Apagado</string>
+    <string name="announcer_no_voice_title">No hay ninguna voz en español instalada</string>
+    <string name="announcer_no_voice_body">TicTune solo anuncia la hora en español. Instala una voz para activarlo.</string>
+    <string name="announcer_install_voice">Instalar voz</string>
+    <string name="system_screen_unavailable">Tu teléfono no tiene esa pantalla de ajustes</string>
+
+    <!-- P12 · Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_palette">Paleta</string>
+    <string name="settings_palette_help">Elige el color de la app</string>
+    <string name="palette_cobre">Cobre</string>
+    <string name="palette_menta">Menta</string>
+    <string name="palette_indigo">Índigo</string>
+    <string name="settings_announcer_aligned">Cada %1$s, alineado al reloj</string>
+    <string name="settings_announcer_free">Cada %1$s de música</string>
+    <string name="settings_announcer_open">Abrir Decir la hora</string>
+    <string name="settings_library">Biblioteca</string>
+    <string name="settings_excluded_folders">Carpetas excluidas</string>
+    <string name="settings_rescan">Reescanear biblioteca</string>
+    <string name="settings_rescanning">Reescaneando…</string>
+    <string name="settings_rescan_done">Biblioteca actualizada</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_about_name">TicTune %1$s</string>
+    <string name="settings_about_body">Hecho con Media3 y Jetpack Compose</string>
+    <string name="folders_help">Marca las carpetas que quieres excluir de Canciones, Álbumes, Artistas y Buscar.</string>
+    <string name="folders_empty">No hay carpetas con música</string>
 </resources>

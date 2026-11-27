@@ -1,159 +1,237 @@
 package app.tictune.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import app.tictune.R
 import app.tictune.core.permissions.AudioPermission
+import app.tictune.ui.common.LocalMessages
+import app.tictune.ui.common.Messages
+import app.tictune.ui.components.MiniPlayer
 import app.tictune.ui.navigation.AlbumDetail
 import app.tictune.ui.navigation.Albums
-import app.tictune.ui.navigation.AnnouncerSettings
 import app.tictune.ui.navigation.ArtistDetail
 import app.tictune.ui.navigation.Artists
 import app.tictune.ui.navigation.Permissions
 import app.tictune.ui.navigation.Player
 import app.tictune.ui.navigation.PlaylistDetail
 import app.tictune.ui.navigation.Playlists
-import app.tictune.ui.navigation.Queue
 import app.tictune.ui.navigation.Search
-import app.tictune.ui.navigation.Settings
 import app.tictune.ui.navigation.Songs
-import app.tictune.ui.permissions.PermissionsRoute
+import app.tictune.ui.navigation.TicTuneNavHost
+import app.tictune.ui.player.MiniPlayerUiState
+import app.tictune.ui.player.MiniPlayerViewModel
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * La app: navegación, barra de pestañas, mini‑player y Snackbar.
+ *
+ * @param openPlayerRequests emite cuando se toca la notificación de reproducción (CA-13.3).
+ */
 @Composable
-fun TicTuneApp() {
+fun TicTuneApp(openPlayerRequests: Flow<Unit> = emptyFlow()) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
-    val startDestination = remember {
+    // Fuera del NavHost: viven con la actividad, no con una pantalla.
+    val appViewModel: AppViewModel = hiltViewModel()
+    val miniPlayerViewModel: MiniPlayerViewModel = hiltViewModel()
+    // El avance cambia varias veces por segundo: aquí solo se lee si hay canción.
+    val miniPlayer = miniPlayerViewModel.uiState.collectAsStateWithLifecycle()
+    val hasSong by remember { derivedStateOf { miniPlayer.value is MiniPlayerUiState.Visible } }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val messages = remember { Messages(snackbarHostState, scope) }
+    val startDestination: Any = remember {
         if (AudioPermission.isGranted(context)) Songs else Permissions
     }
 
-    val showTopBar = currentDestination?.hasRoute(Permissions::class) != true
-    val showBottomBar = currentDestination?.let { destination ->
-        TicTuneTab.entries.any { destination.hasRoute(it.routeClass) }
-    } == true
+    val destination = navController.currentBackStackEntryAsState().value?.destination
+    var selectedTab by rememberSaveable { mutableStateOf(TicTuneTab.SONGS) }
+    LaunchedEffect(destination) {
+        TicTuneTab.entries.firstOrNull { destination.isRoute(it.routeClass) }?.let { selectedTab = it }
+    }
+    val showTabs = TabbedRoutes.any { destination.isRoute(it) }
+    val showMiniPlayer = hasSong && (showTabs || destination.isRoute(Search::class))
 
-    Scaffold(
-        topBar = {
-            if (showTopBar) {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = {
-                        IconButton(onClick = { navController.navigate(Search) { launchSingleTop = true } }) {
-                            Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.action_search))
+    CompositionLocalProvider(LocalMessages provides messages) {
+        Surface(Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+                ),
+                // Cada pantalla pone sus propios márgenes del sistema; aquí solo la parte de abajo.
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = {
+                    Column {
+                        if (showMiniPlayer) {
+                            BottomMiniPlayer(
+                                state = miniPlayer,
+                                viewModel = miniPlayerViewModel,
+                                onOpen = { navController.navigate(Player) { launchSingleTop = true } },
+                                modifier = if (showTabs) Modifier else Modifier.navigationBarsPadding(),
+                            )
                         }
-                        IconButton(onClick = { navController.navigate(Settings) { launchSingleTop = true } }) {
-                            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.action_settings))
+                        if (showTabs) {
+                            TicTuneNavigationBar(selectedTab) { tab ->
+                                val reselected = tab == selectedTab
+                                // Al restaurar una pila puede quedar arriba un detalle, no la pestaña.
+                                selectedTab = tab
+                                navController.selectTab(tab, reselected)
+                            }
                         }
-                    },
-                )
-            }
-        },
-        bottomBar = {
-            if (showBottomBar) {
-                TicTuneNavigationBar(
+                    }
+                },
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = if (showTabs || showMiniPlayer) Modifier else Modifier.navigationBarsPadding(),
+                    )
+                },
+            ) { padding ->
+                TicTuneNavHost(
                     navController = navController,
-                    currentDestination = currentDestination,
-                )
-            }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            composable<Permissions> {
-                PermissionsRoute(
-                    onPermissionsGranted = {
+                    startDestination = startDestination,
+                    onPermissionGranted = {
+                        appViewModel.onAudioPermissionGranted()
                         navController.navigate(Songs) {
                             popUpTo<Permissions> { inclusive = true }
                             launchSingleTop = true
                         }
                     },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .consumeWindowInsets(padding),
                 )
             }
-            composable<Songs> { PlaceholderScreen(stringResource(R.string.tab_songs)) }
-            composable<Albums> { PlaceholderScreen(stringResource(R.string.tab_albums)) }
-            composable<Artists> { PlaceholderScreen(stringResource(R.string.tab_artists)) }
-            composable<Playlists> { PlaceholderScreen(stringResource(R.string.tab_playlists)) }
-            composable<AlbumDetail> { entry ->
-                val route = entry.toRoute<AlbumDetail>()
-                PlaceholderScreen(stringResource(R.string.title_album, route.albumId))
+        }
+    }
+
+    // Si el permiso se revocó con la app en segundo plano, al volver se muestra P1 (CA-1.6).
+    LaunchedEffect(navController, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val current = navController.currentBackStackEntryFlow.first().destination
+            if (!current.isRoute(Permissions::class) && !AudioPermission.isGranted(context)) {
+                navController.navigate(Permissions) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
             }
-            composable<ArtistDetail> { entry ->
-                val route = entry.toRoute<ArtistDetail>()
-                PlaceholderScreen(stringResource(R.string.title_artist, route.artistId))
+        }
+    }
+    LaunchedEffect(navController, openPlayerRequests) {
+        openPlayerRequests.collect {
+            // Espera a que exista el grafo: la petición puede llegar antes del primer dibujo.
+            val current = navController.currentBackStackEntryFlow.first().destination
+            if (current.isRoute(Permissions::class)) return@collect
+            if (!navController.popBackStack<Player>(inclusive = false)) {
+                navController.navigate(Player) { launchSingleTop = true }
             }
-            composable<PlaylistDetail> { entry ->
-                val route = entry.toRoute<PlaylistDetail>()
-                PlaceholderScreen(stringResource(R.string.title_playlist, route.playlistId))
-            }
-            composable<Search> { PlaceholderScreen(stringResource(R.string.title_search)) }
-            composable<Player> { PlaceholderScreen(stringResource(R.string.title_player)) }
-            composable<Queue> { PlaceholderScreen(stringResource(R.string.title_queue)) }
-            composable<Settings> { PlaceholderScreen(stringResource(R.string.title_settings)) }
-            composable<AnnouncerSettings> { PlaceholderScreen(stringResource(R.string.title_announcer_settings)) }
         }
     }
 }
 
+private fun NavDestination?.isRoute(route: KClass<*>): Boolean = this?.hasRoute(route) == true
+
 @Composable
-private fun TicTuneNavigationBar(
-    navController: NavHostController,
-    currentDestination: NavDestination?,
+private fun BottomMiniPlayer(
+    state: State<MiniPlayerUiState>,
+    viewModel: MiniPlayerViewModel,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val player = state.value as? MiniPlayerUiState.Visible ?: return
+    Box(
+        Modifier
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(modifier),
+    ) {
+        MiniPlayer(
+            song = player.song,
+            isPlaying = player.isPlaying,
+            progress = player.progress,
+            onOpen = onOpen,
+            onTogglePlayPause = viewModel::onTogglePlayPause,
+            onNext = viewModel::onNext,
+        )
+    }
+}
+
+private fun NavHostController.selectTab(tab: TicTuneTab, reselected: Boolean) {
+    // Volver a tocar la pestaña abierta regresa a su pantalla raíz.
+    if (reselected && popBackStack(tab.route, inclusive = false)) return
+    navigate(tab.route) {
+        popUpTo<Songs> { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+private fun TicTuneNavigationBar(selected: TicTuneTab, onSelect: (TicTuneTab) -> Unit) {
     NavigationBar {
         TicTuneTab.entries.forEach { tab ->
-            val selected = currentDestination?.hasRoute(tab.routeClass) == true
             NavigationBarItem(
-                selected = selected,
-                onClick = {
-                    navController.navigate(tab.route) {
-                        popUpTo<Songs> { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(stringResource(tab.labelRes)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                ),
             )
         }
     }
@@ -168,15 +246,10 @@ private enum class TicTuneTab(
     SONGS(Songs, Songs::class, R.string.tab_songs, Icons.Rounded.MusicNote),
     ALBUMS(Albums, Albums::class, R.string.tab_albums, Icons.Rounded.Album),
     ARTISTS(Artists, Artists::class, R.string.tab_artists, Icons.Rounded.Person),
-    PLAYLISTS(Playlists, Playlists::class, R.string.tab_playlists, Icons.AutoMirrored.Rounded.PlaylistPlay),
+    PLAYLISTS(Playlists, Playlists::class, R.string.tab_playlists, Icons.AutoMirrored.Rounded.QueueMusic),
 }
 
-@Composable
-internal fun PlaceholderScreen(title: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = title)
-    }
-}
+/** Pantallas con barra de pestañas: las pestañas y sus detalles. */
+private val TabbedRoutes: List<KClass<*>> =
+    TicTuneTab.entries.map { it.routeClass } +
+        listOf(AlbumDetail::class, ArtistDetail::class, PlaylistDetail::class)
