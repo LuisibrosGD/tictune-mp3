@@ -101,15 +101,15 @@ Raíz de código: `app/src/main/java/app/tictune/`. Los tests van en `app/src/te
 
 | Paquete / archivo | Dueño | Contenido |
 |---|---|---|
-| `TicTuneApplication.kt`, `MainActivity.kt` | T1 (Qoder) | `@HiltAndroidApp`, `enableEdgeToEdge()`, `setContent { TicTuneApp() }` |
+| `TicTuneApplication.kt`, `MainActivity.kt` | T1 | `@HiltAndroidApp`, `enableEdgeToEdge()`, `setContent { TicTuneApp() }` |
 | `core/model/` | T1, **congelado** | modelos de dominio en Kotlin puro (sección 3.3) |
 | `core/contract/` | T1, **congelado** | interfaces entre tareas (sección 3.4) |
 | `core/fake/` | T1, **congelado** | fakes en memoria de cada interfaz, con datos de ejemplo, para previews, tests y andamiaje |
 | `core/settings/` | T1 | `DataStoreSettingsRepository` |
 | `core/permissions/` | T1 | qué permiso pedir según la API (`AudioPermission`) |
 | `core/di/` | T1 | DataStore, `Clock`, dispatchers |
-| `player/` | T2 (Qoder) | `PlaybackService`, ExoPlayer, `PlayerController`, foco de audio, notificación |
-| `timeannouncer/` | T3 (Qoder) | temporizador, frases, TTS |
+| `player/` | T2 (Antigravity) | `PlaybackService`, ExoPlayer, `PlayerController`, foco de audio, notificación |
+| `timeannouncer/` | T3 (Command Code) | temporizador, frases, TTS |
 | `library/` | T4 (Command Code) | MediaStore |
 | `playlists/` | T4 (Command Code) | Room: base de datos, DAO, entidades |
 | `ui/` | T1 crea el esqueleto; **desde que T1 se mergea, el dueño es T5 (Antigravity)** | tema, navegación, pantallas, ViewModels, componentes |

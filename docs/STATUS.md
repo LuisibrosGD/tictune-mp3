@@ -8,13 +8,26 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
 | T1 Base | Qoder | Hecha | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5), mergeado el 2026-11-26. Aprobado en la ronda 2: los 4 bloqueantes y los menores pedidos, resueltos. `core/model`, `core/contract` y `core/fake` quedan congelados. Desvíos y pendientes abajo, en "T1 · desvíos aceptados" y "T1 · pendientes para T5 y Fase 4" |
-| T2 Player | Qoder | Pendiente | |
-| T3 TimeAnnouncer | Qoder | Pendiente | |
-| T4 Biblioteca + playlists | Command Code | Pendiente | |
-| T5 UI | Antigravity | Pendiente | |
-| Fase 4: auditoría final + APK | Claude / Qoder | Pendiente | |
+| T2 Player | Antigravity | En curso | Fase 3b, en paralelo con T4. Pasó de Qoder a Antigravity el 2026-11-27 |
+| T3 TimeAnnouncer | Command Code | Pendiente | Fase 3c, en paralelo con T5; Command Code la empieza al terminar T4. Pasó de Qoder a Command Code el 2026-11-27 |
+| T4 Biblioteca + playlists | Command Code | En curso | Fase 3b, en paralelo con T2 |
+| T5 UI | Antigravity | Pendiente | Fase 3c; Antigravity la empieza al terminar T2 |
+| Fase 4: auditoría final + APK | Claude / Command Code | Pendiente | La firma del APK pasó de Qoder a Command Code el 2026-11-27. Al final, el dueño prueba el APK release |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
+
+## Equipo
+
+Desde el 2026-11-27 (modelos y skills en `docs/AGENTS-SKILLS.md`):
+
+| Agente | Tareas |
+|---|---|
+| Claude | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
+| Command Code | Figma (Fase 2), T4, T3, firma del APK (Fase 4) |
+| Antigravity | T2, T5 |
+| El dueño | Prueba la app en su teléfono con el APK de cada PR y dice qué falta (PLAN §1 regla 9, §3.3) |
+
+Qoder hizo T1 y salió del equipo.
 
 ## Figma · ids para T1 y T5
 
@@ -145,4 +158,5 @@ No bloquearon el merge del PR #5. Las rutas son de `app/src/main/`.
 
 ## Decisiones del dueño
 
+- **2026-11-27 · Equipo y pruebas:** Qoder sale del equipo (demasiado lento). T2 pasa a Antigravity (Fase 3b, en paralelo con T4) y T3 y la firma del APK pasan a Command Code (T3 en Fase 3c, en paralelo con T5). Los agentes ya no prueban en emulador: el dueño prueba la app en su teléfono y dice qué falta; los tests unitarios siguen. Ver PLAN §0, §1 regla 9 y §3.3.
 - **2026-11-26 · Paletas:** las 3 paletas de Figma (Cobre, Menta, Índigo) van dentro de la app y el usuario elige una en Ajustes generales (P12), junto a Tema; por defecto Cobre; sin color dinámico. El Figma se diseña solo con Cobre (variables Claro/Oscuro); T1 toma los hex de Menta e Índigo de la página Paletas. Ver SPEC §3.3, §4.2 (CA-12.4), §5.4 y PLAN T1/T5 y §4.
