@@ -8,10 +8,10 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
 | T1 Base | Qoder | Hecha | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5), mergeado el 2026-11-26. Aprobado en la ronda 2: los 4 bloqueantes y los menores pedidos, resueltos. `core/model`, `core/contract` y `core/fake` quedan congelados. Desvíos y pendientes abajo, en "T1 · desvíos aceptados" y "T1 · pendientes para T5 y Fase 4" |
-| T2 Player | Antigravity (arreglos de la ronda 2: Claude Sonnet) | Aprobada; [PR #12](https://github.com/LuisibrosGD/tictune-mp3/pull/12) listo para merge | [PR #10](https://github.com/LuisibrosGD/tictune-mp3/pull/10) mergeado el 2026-11-27 hasta `7300f88`; el resto llega en el PR #12. Aprobado en la ronda 2 (2026-11-27): el cierre de la app al quitar y mover con aleatorio (B1), la guía de prueba del dueño (B2), el código muerto (M1), los comandos vacíos de `onConnect` y el doble toque al acabar la cola, resueltos; 120 tests en total. Con el PR #12 en `main`, la Fase 3b queda lista para la prueba del dueño con la pantalla de depuración (pasos en el cuerpo del PR #12). Desvíos y pendientes abajo, en "T2 · desvíos aceptados" y "T2 · pendientes para T5"; la rama remota `feat/T2-player` sobra |
-| T3 TimeAnnouncer | Command Code | Pendiente | Fase 3c, en paralelo con T5; Command Code la empieza al terminar T4. Pasó de Qoder a Command Code el 2026-11-27 |
+| T2 Player | Antigravity (arreglos de la ronda 2: Claude Sonnet) | Hecha | [PR #10](https://github.com/LuisibrosGD/tictune-mp3/pull/10) y [PR #12](https://github.com/LuisibrosGD/tictune-mp3/pull/12), mergeados el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): el cierre de la app al quitar y mover con aleatorio (B1), la guía de prueba del dueño (B2), el código muerto (M1), los comandos vacíos de `onConnect` y el doble toque al acabar la cola, resueltos; 120 tests en total. Con el PR #12 en `main`, la Fase 3b queda lista para la prueba del dueño con la pantalla de depuración (pasos en el cuerpo del PR #12). Desvíos y pendientes abajo, en "T2 · desvíos aceptados" y "T2 · pendientes para T5"; la rama remota `feat/T2-player` sobra |
+| T3 TimeAnnouncer | Command Code (arreglos de la ronda 1: Claude Sonnet) | Aprobada; [PR #16](https://github.com/LuisibrosGD/tictune-mp3/pull/16) listo para merge | Aprobada en la ronda 2 (2026-11-27). Resueltos los 3 bloqueantes: avisos del TTS procesados en el hilo principal y frase marcada antes de hablar (B1), vuelta a la voz por defecto (B2) y `stop()` sin uso (B3). También los 6 menores; 221 tests en total. Command Code se quedó sin créditos a mitad de los arreglos y Claude Sonnet los terminó. Se mergea antes que T5 (PLAN §0). Desvíos y pendientes abajo, en "T3 · desvíos aceptados", "T3 · prueba del dueño" y "T3 · pendientes para T5 y Fase 4" |
 | T4 Biblioteca + playlists | Command Code | Hecha | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9), mergeado el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
-| T5 UI | Claude Sonnet | Pendiente | Fase 3c, en paralelo con T3. Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
+| T5 UI | Claude Sonnet | Aprobada en la ronda 1; [PR #15](https://github.com/LuisibrosGD/tictune-mp3/pull/15) espera el rebase sobre T3 | Antes de su merge: rebase sobre `main` con T3 mergeada y tests en verde con el `DefaultTimeAnnouncer` real (PLAN T5 paso 5). Simulación `main` + T3 + T5 sin conflictos: 329 tests en verde. Lo que debe hacer en el rebase está abajo, en "T3 · pendientes para T5 y Fase 4". Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
 | Fase 4: auditoría final + APK | Claude / Command Code | Pendiente | La firma del APK pasó de Qoder a Command Code el 2026-11-27. Al final, el dueño prueba el APK release |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
@@ -24,7 +24,7 @@ Desde el 2026-11-27 (modelos y skills en `docs/AGENTS-SKILLS.md`):
 |---|---|
 | Claude | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
 | Command Code | Figma (Fase 2), T4, T3, firma del APK (Fase 4) |
-| Claude Sonnet | Arreglos de la ronda 2 de T2, T5 |
+| Claude Sonnet | Arreglos de la ronda 2 de T2 y de la ronda 1 de T3, T5 |
 | Antigravity | T2 (sin cuota unos 7 días desde el 2026-11-27) |
 | El dueño | Prueba la app en su teléfono con el APK de cada PR y dice qué falta (PLAN §1 regla 9, §3.3) |
 
@@ -202,6 +202,58 @@ No bloquearon la aprobación del PR #9.
    - CA-L.3 / CA-12.2: excluir una carpeta y ver que sus canciones desaparecen de Canciones, Álbumes, Artistas, Buscar y del detalle de playlist; al volver a incluirla, reaparecen.
 
    Lo que falle se corrige en una rama `fix/T4-…`.
+
+## T3 · desvíos aceptados
+
+Aceptados por el Auditor en el PR #16.
+
+- **Pantalla de depuración en `app/src/debug`:** declara `AnnouncerDebugActivity` (otro icono, "TicTune Decir la hora (debug)") en `app/src/debug/AndroidManifest.xml`. Sus tests están en `app/src/testDebug/`. Se queda hasta la Fase 4, como la de T2.
+- **`strings_timeannouncer.xml` en `app/src/debug/res/values/`** en vez de `res/values/` (PLAN T3): solo lo usa la pantalla de depuración, así que no entra al release.
+- **Interfaces internas del paquete:** `TtsEngine`, `TtsEngineFactory`, `SpeechFocusGateway` y `AnnouncerSpeaker` no son contratos. Sirven para probar sin el `TextToSpeech` de Robolectric, que nunca llama a `onInit`.
+- **CA-T.10 con test simulado:** la llamada real la prueba el dueño (ver "T3 · prueba del dueño").
+- **Regla 3 de SPEC §5.1 ("detener reinicia la cuenta") solo en `stop()`:** el contrato congelado solo da `isPlaying`. Si la cola termina y el servicio sigue vivo, la cuenta queda congelada, como en una pausa. No afecta a CA-T.4.
+- **El TTS vive en el hilo principal** con el scope del servicio, como exige `TextToSpeech`. Los avisos del motor llegan en otro hilo y pasan al principal.
+- **La frase se corta ante cualquier pérdida de foco (`LOSS`, `LOSS_TRANSIENT`)**, también si la pide el propio reproductor. Pasa al dar a reproducir durante **Probar** cuando el reproductor no tenía el foco (sin música desde que se abrió la app, o tras detenerse). Pausar no suelta el foco y, con la música sonando, el reproductor solo atenúa, así que un anuncio normal no se corta.
+- **En modo no alineado, un parpadeo de `isPlaying` al saltar o buscar** retrasa el próximo anuncio esos mismos milisegundos: se cuentan minutos de música (regla 3).
+- **"Voz por defecto" solo se comprueba en el teléfono**, desde P11 (T5): la pantalla de depuración no tiene selector de voz. Los tests comprueban que se vuelve a llamar a `setLanguage`, que es lo que restablece la voz por defecto del idioma.
+- **Rama `feat/T3-hora`** en vez de `feat/T3-time-announcer`.
+
+## T3 · prueba del dueño
+
+Con el APK debug del PR #16 y el icono "TicTune Decir la hora (debug)". Pasos completos en el cuerpo del PR.
+
+- **CA-T.8:** con intervalo de 1 min, la música baja mientras habla, vuelve a su nivel en menos de medio segundo y no se pausa.
+- **CA-T.9:** con la pantalla bloqueada sigue anunciando.
+- **CA-T.10:** una llamada real pausa la música y los anuncios; al colgar, vuelve solo si sonaba antes. Si la llamada entra mientras habla, la frase se corta y no suena encima del tono.
+
+Lo que falle se corrige en una rama `fix/T3-…`.
+
+## T3 · pendientes para T5 y Fase 4
+
+No bloquearon la aprobación del PR #16.
+
+**T5 (rebase del PR #15 con T3 en `main`)**
+1. **Rebase:** `git rebase origin/main` y `./gradlew assembleDebug test lintDebug` con el `DefaultTimeAnnouncer` real enlazado. La simulación `main` + T3 + T5 no tuvo conflictos y pasó con 329 tests.
+2. **Probar (CA-11.2):**
+   - habilitado salvo con `NO_SPANISH_VOICE` o `ERROR`;
+   - el aviso `testFailed` se mantiene para `INITIALIZING`: el TTS tarda ~0,5 s en arrancar al abrir la app;
+   - nada en `ui/` arranca el servicio.
+3. **Voz por defecto:** la opción que llama a `onVoiceSelected(null)` es correcta, y T3 ya vuelve a la voz por defecto del idioma. En la prueba del dueño: elegir una voz, volver a "Voz por defecto" y tocar Probar.
+4. **"Apagado" que parpadea:** `announcerIndicator(status)` usa `status.enabled`. Con el real, vale false mientras el servicio no arranca y hasta que DataStore emite, y también tras `stop()`. Recomendado:
+   - tomar `enabled` de `settings.announcer.enabled`, y `ttsState`, `isPlaying` y `nextAnnouncementAt` de `status`;
+   - en `PlayerViewModel`, inyectar `SettingsRepository`;
+   - ajustar el test de Compose de CA-9.5 si cambia la firma.
+5. **Parpadeo al saltar o buscar:** `isPlaying` cae a false unos milisegundos (BUFFERING de ExoPlayer), `nextAnnouncementAt` pasa a null y el chip puede mostrar "En pausa" un instante. En modo alineado T3 ya no cambia la hora del próximo anuncio (test de CA-T.6). Si el dueño ve el parpadeo, se suaviza en la UI (mantener el último valor ~500 ms), sin tocar `timeannouncer/`.
+6. **CA-11.3:** el real recalcula al recibir el ajuste; basta con leer `status.nextAnnouncementAt`.
+7. **No tocar `timeannouncer/**` ni `app/src/debug/**`.**
+   - Las pantallas de depuración de T2 y T3 se quedan hasta la Fase 4.
+   - No reutilizar en `res/values/` los nombres `announcer_debug_*`: en debug los taparía `app/src/debug/res`.
+
+**Fase 4**
+- **Zona horaria:** `Clock.systemDefaultZone()` (T1, `core/di`) fija la zona al crear el singleton. Un cambio de hora se nota; un cambio de zona no (regla 6). Calcular con `ZoneId.systemDefault()` en cada cálculo o usar un `Clock` que siga la zona del sistema.
+- **Voces sin descargar:** las voces se filtran por `locale.language == "es"` sin mirar `Voice.getFeatures()` (`notInstalled`), así que pueden salir voces no descargadas. No lo pide la SPEC.
+- **`TtsEngine`, `TtsEngineFactory` y `SpeechFocusGateway` son `public`:** podrían ser `internal`.
+- **Lint:** `InlinedApi` de `POST_NOTIFICATIONS` en `AnnouncerDebugActivity`, ya protegido por la comprobación de versión. Se va con la pantalla de depuración.
 
 ## Decisiones del dueño
 
