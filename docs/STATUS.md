@@ -10,7 +10,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T1 Base | Qoder | Hecha | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5), mergeado el 2026-11-26. Aprobado en la ronda 2: los 4 bloqueantes y los menores pedidos, resueltos. `core/model`, `core/contract` y `core/fake` quedan congelados. Desvíos y pendientes abajo, en "T1 · desvíos aceptados" y "T1 · pendientes para T5 y Fase 4" |
 | T2 Player | Antigravity | En curso | Fase 3b, en paralelo con T4. Pasó de Qoder a Antigravity el 2026-11-27 |
 | T3 TimeAnnouncer | Command Code | Pendiente | Fase 3c, en paralelo con T5; Command Code la empieza al terminar T4. Pasó de Qoder a Command Code el 2026-11-27 |
-| T4 Biblioteca + playlists | Command Code | En curso | Fase 3b, en paralelo con T2 |
+| T4 Biblioteca + playlists | Command Code | Aprobada, lista para merge | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9). Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
 | T5 UI | Antigravity | Pendiente | Fase 3c; Antigravity la empieza al terminar T2 |
 | Fase 4: auditoría final + APK | Claude / Command Code | Pendiente | La firma del APK pasó de Qoder a Command Code el 2026-11-27. Al final, el dueño prueba el APK release |
 
@@ -155,6 +155,32 @@ No bloquearon el merge del PR #5. Las rutas son de `app/src/main/`.
 
 **Fase 4**
 - Revisar `android.disallowKotlinSourceSets=false` (ver "T1 · desvíos aceptados").
+
+## T4 · desvíos aceptados
+
+Aceptados por el Auditor en el PR #9.
+
+- **Rama `feat/T4-biblioteca`** en vez de `feat/T4-library-playlists`: la pidió el coordinador.
+- **Sin `res/values/strings_library.xml`:** T4 no tiene textos de UI. Los nombres de respaldo ("Artista desconocido", "Álbum desconocido", "Sin título") son datos del modelo, como fija SPEC §3.3.
+- **`getSongsByIds` también filtra las carpetas excluidas** (CA-L.3, "todos los métodos"). Por eso `observePlaylistSongs` oculta esas canciones en el detalle de playlist (CA-12.2).
+- **Interfaces internas:** `LibraryDataSource` y `LibraryTrack` (con `year` y `discNumber`) son del paquete `library/` y no forman parte de los contratos.
+
+## T4 · pendientes para T5
+
+No bloquearon la aprobación del PR #9.
+
+1. **Índices de playlist:** `moveSong(fromIndex, toIndex)` e `insertSong(index)` usan posiciones de la lista que emite `observePlaylistSongs`, que es la que se ve. T4 las traduce a las entradas guardadas, incluidas las ocultas.
+   - Cada llamada consulta MediaStore, así que `moveSong` va una sola vez al soltar la fila, no en cada paso del arrastre.
+   - Deshacer llama a `insertSong` con el índice visible que tenía la canción.
+2. **`Playlist.songCount`** cuenta las entradas guardadas, también las de canciones borradas o de carpetas excluidas. En el detalle de playlist (P5), el número de canciones sale del tamaño de la lista visible; en la lista de playlists, "N canciones" puede ser mayor.
+3. **Carpetas excluidas:** la exclusión compara la carpeta exacta (`Music/Rock/`), así que excluir `Music/` no oculta `Music/Rock/`. P12 muestra una casilla por cada carpeta de `observeFolders()`, como pide la SPEC.
+4. **Artista del álbum:** `Album.artist` es el de la primera canción del álbum. En recopilatorios puede no ser el artista del álbum. No lo pide la SPEC.
+5. **Primera emisión:** los Flow de la biblioteca llegan unos 300 ms después de suscribirse (debounce del `ContentObserver`). Al volver a una pantalla puede verse un instante la lista anterior. El estado "Cargando" de P2 depende de la primera emisión y de `scanState`, como dice la SPEC.
+6. **Prueba del dueño con T5 en `main`:**
+   - CA-L.2: añadir o borrar un audio y ver que la lista cambia sin reiniciar.
+   - CA-L.3 / CA-12.2: excluir una carpeta y ver que sus canciones desaparecen de Canciones, Álbumes, Artistas, Buscar y del detalle de playlist; al volver a incluirla, reaparecen.
+
+   Lo que falle se corrige en una rama `fix/T4-…`.
 
 ## Decisiones del dueño
 
