@@ -147,6 +147,18 @@ class RoomPlaylistRepositoryTest {
     }
 
     @Test
+    fun `observePlaylistSongs omite canciones de carpetas excluidas`() = runTest {
+        library.songs.value = listOf(song(1, "Uno"), song(2, "Dos", "Music/Excluida/"))
+        library.excludedFolders += "Music/Excluida/"
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(1, 2))
+
+        val songs = repository.observePlaylistSongs(playlistId).first()
+
+        assertEquals(listOf("Uno"), songs.map { it.title })
+    }
+
+    @Test
     fun `observePlaylistSongs se reemite cuando desaparece una cancion del MediaStore`() = runTest {
         val playlistId = repository.create("Playlist")
         repository.addSongs(playlistId, listOf(1, 2))
@@ -191,6 +203,145 @@ class RoomPlaylistRepositoryTest {
     }
 
     @Test
+    fun `moveSong traduce los indices visibles con una cancion borrada`() = runTest {
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(999, 1, 2, 3))
+
+        repository.moveSong(playlistId, fromIndex = 2, toIndex = 0)
+
+        assertEquals(
+            listOf("Tres", "Uno", "Dos"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        val stored = database.playlistDao().entries(playlistId)
+        assertEquals(listOf(999L, 3L, 1L, 2L), stored.map { it.songId })
+        assertEquals(listOf(0, 1, 2, 3), stored.map { it.position })
+    }
+
+    @Test
+    fun `moveSong traduce los indices visibles con una carpeta excluida`() = runTest {
+        library.songs.value = listOf(
+            song(1, "Uno"),
+            song(2, "Dos", "Music/Excluida/"),
+            song(3, "Tres"),
+        )
+        library.excludedFolders += "Music/Excluida/"
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(1, 2, 3))
+
+        repository.moveSong(playlistId, fromIndex = 1, toIndex = 0)
+
+        assertEquals(
+            listOf("Tres", "Uno"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        val stored = database.playlistDao().entries(playlistId)
+        assertEquals(listOf(3L, 1L, 2L), stored.map { it.songId })
+        assertEquals(listOf(0, 1, 2), stored.map { it.position })
+    }
+
+    @Test
+    fun `insertSong deshace con una cancion borrada en medio`() = runTest {
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(999, 1, 2, 3))
+
+        repository.removeSong(playlistId, songId = 3)
+        assertEquals(
+            listOf("Uno", "Dos"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+
+        repository.insertSong(playlistId, songId = 3, index = 2)
+
+        assertEquals(
+            listOf("Uno", "Dos", "Tres"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        val stored = database.playlistDao().entries(playlistId)
+        assertEquals(listOf(999L, 1L, 2L, 3L), stored.map { it.songId })
+        assertEquals(listOf(0, 1, 2, 3), stored.map { it.position })
+    }
+
+    @Test
+    fun `insertSong deshace con una cancion excluida en medio`() = runTest {
+        library.songs.value = listOf(
+            song(1, "Uno"),
+            song(900, "Oculto", "Music/Excluida/"),
+            song(2, "Dos"),
+            song(3, "Tres"),
+        )
+        library.excludedFolders += "Music/Excluida/"
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(1, 900, 2, 3))
+
+        repository.removeSong(playlistId, songId = 2)
+        assertEquals(
+            listOf("Uno", "Tres"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+
+        repository.insertSong(playlistId, songId = 2, index = 1)
+
+        assertEquals(
+            listOf("Uno", "Dos", "Tres"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        val stored = database.playlistDao().entries(playlistId)
+        assertEquals(listOf(1L, 900L, 2L, 3L), stored.map { it.songId })
+    }
+
+    @Test
+    fun `insertSong con indice mayor que las visibles agrega al final`() = runTest {
+        library.songs.value = listOf(
+            song(1, "Uno"),
+            song(900, "Oculto", "Music/Excluida/"),
+            song(2, "Dos"),
+            song(3, "Tres"),
+        )
+        library.excludedFolders += "Music/Excluida/"
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(1, 900, 2))
+
+        repository.insertSong(playlistId, songId = 3, index = 99)
+
+        assertEquals(
+            listOf("Uno", "Dos", "Tres"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        assertEquals(
+            listOf(1L, 900L, 2L, 3L),
+            database.playlistDao().entries(playlistId).map { it.songId },
+        )
+    }
+
+    @Test
+    fun `moveSong con indices fuera de rango no cambia nada`() = runTest {
+        val playlistId = repository.create("Playlist")
+        repository.addSongs(playlistId, listOf(1, 2))
+        clock.now = 5_000
+
+        repository.moveSong(playlistId, fromIndex = 0, toIndex = 5)
+        repository.moveSong(playlistId, fromIndex = -1, toIndex = 1)
+
+        assertEquals(
+            listOf("Uno", "Dos"),
+            repository.observePlaylistSongs(playlistId).first().map { it.title },
+        )
+        assertEquals(1_000L, updatedAt(playlistId))
+    }
+
+    @Test
+    fun `operar sobre una playlist inexistente no falla`() = runTest {
+        assertEquals(0, repository.addSongs(999, listOf(1)))
+        repository.insertSong(999, songId = 1, index = 0)
+        repository.moveSong(999, fromIndex = 0, toIndex = 1)
+        repository.removeSong(999, songId = 1)
+
+        assertNull(repository.observePlaylist(999).first())
+        assertTrue(repository.observePlaylistSongs(999).first().isEmpty())
+    }
+
+    @Test
     fun `cada modificacion actualiza updatedAt`() = runTest {
         val playlistId = repository.create("Playlist")
         assertEquals(1_000L, updatedAt(playlistId))
@@ -216,16 +367,10 @@ class RoomPlaylistRepositoryTest {
         assertEquals(6_000L, updatedAt(playlistId))
     }
 
-    @Test
-    fun `observar una playlist inexistente no falla`() = runTest {
-        assertNull(repository.observePlaylist(999).first())
-        assertTrue(repository.observePlaylistSongs(999).first().isEmpty())
-    }
-
     private suspend fun updatedAt(playlistId: Long): Long? =
         repository.observePlaylist(playlistId).first()?.updatedAtEpochMs
 
-    private fun song(id: Long, title: String): Song = Song(
+    private fun song(id: Long, title: String, folder: String = "Music/"): Song = Song(
         id = id,
         title = title,
         artist = "Artista",
@@ -237,18 +382,21 @@ class RoomPlaylistRepositoryTest {
         artworkUri = null,
         trackNumber = 1,
         dateAddedEpochSec = 0,
-        folder = "Music/",
+        folder = folder,
     )
 }
 
 private class StubLibraryRepository(initialSongs: List<Song>) : LibraryRepository {
 
     val songs = MutableStateFlow(initialSongs)
+    val excludedFolders = mutableSetOf<String>()
 
     override val scanState: StateFlow<ScanState> = MutableStateFlow(ScanState.IDLE)
 
     override fun observeSongs(sort: SongSort): Flow<List<Song>> =
-        songs.map { list -> list.sortedBy { it.title } }
+        songs.map { list ->
+            list.filterNot { it.folder in excludedFolders }.sortedBy { it.title }
+        }
 
     override fun observeAlbums(): Flow<List<Album>> = flowOf(emptyList())
 
@@ -267,7 +415,9 @@ private class StubLibraryRepository(initialSongs: List<Song>) : LibraryRepositor
     override fun observeFolders(): Flow<List<String>> = flowOf(emptyList())
 
     override suspend fun getSongsByIds(ids: List<Long>): List<Song> {
-        val songsById = songs.value.associateBy { it.id }
+        val songsById = songs.value
+            .filterNot { it.folder in excludedFolders }
+            .associateBy { it.id }
         return ids.mapNotNull { songsById[it] }
     }
 

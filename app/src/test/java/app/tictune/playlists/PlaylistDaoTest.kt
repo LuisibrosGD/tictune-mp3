@@ -49,27 +49,74 @@ class PlaylistDaoTest {
     }
 
     @Test
-    fun `insertSong coloca en el indice pedido y renumera`() = runTest {
+    fun `addSongs no falla si la playlist no existe`() = runTest {
+        assertEquals(0, dao.addSongs(playlistId = 999, songIds = listOf(11), updatedAt = 1_000))
+    }
+
+    @Test
+    fun `insertSong coloca antes de la cancion ancla y renumera`() = runTest {
         val playlistId = createPlaylist()
         dao.addSongs(playlistId, listOf(11, 12, 13), updatedAt = 2_000)
 
-        dao.insertSong(playlistId, songId = 99, index = 1, updatedAt = 3_000)
+        dao.insertSong(
+            playlistId = playlistId,
+            songId = 99,
+            beforeSongId = 12,
+            afterSongId = null,
+            updatedAt = 3_000,
+        )
 
         assertEquals(listOf(11L, 99L, 12L, 13L), songIds(playlistId))
         assertEquals(listOf(0, 1, 2, 3), positions(playlistId))
     }
 
     @Test
-    fun `insertSong recorta el indice y no duplica una cancion existente`() = runTest {
+    fun `insertSong inserta despues del ancla con afterSongId`() = runTest {
         val playlistId = createPlaylist()
         dao.addSongs(playlistId, listOf(11, 12), updatedAt = 2_000)
 
-        dao.insertSong(playlistId, songId = 99, index = 99, updatedAt = 3_000)
+        dao.insertSong(
+            playlistId = playlistId,
+            songId = 99,
+            beforeSongId = null,
+            afterSongId = 11,
+            updatedAt = 3_000,
+        )
+
+        assertEquals(listOf(11L, 99L, 12L), songIds(playlistId))
+        assertEquals(listOf(0, 1, 2), positions(playlistId))
+    }
+
+    @Test
+    fun `insertSong sin ancla agrega al final y no duplica`() = runTest {
+        val playlistId = createPlaylist()
+        dao.addSongs(playlistId, listOf(11, 12), updatedAt = 2_000)
+
+        dao.insertSong(playlistId, songId = 99, beforeSongId = null, afterSongId = null, updatedAt = 3_000)
         assertEquals(listOf(11L, 12L, 99L), songIds(playlistId))
 
-        dao.insertSong(playlistId, songId = 11, index = 2, updatedAt = 4_000)
+        dao.insertSong(playlistId, songId = 11, beforeSongId = null, afterSongId = null, updatedAt = 4_000)
         assertEquals(listOf(11L, 12L, 99L), songIds(playlistId))
         assertEquals(3_000L, playlist(playlistId).updatedAt)
+    }
+
+    @Test
+    fun `insertSong con un ancla inexistente agrega al final`() = runTest {
+        val playlistId = createPlaylist()
+        dao.addSongs(playlistId, listOf(11), updatedAt = 2_000)
+
+        dao.insertSong(playlistId, songId = 99, beforeSongId = 555, afterSongId = null, updatedAt = 3_000)
+        dao.insertSong(playlistId, songId = 98, beforeSongId = null, afterSongId = 555, updatedAt = 4_000)
+
+        assertEquals(listOf(11L, 99L, 98L), songIds(playlistId))
+        assertEquals(listOf(0, 1, 2), positions(playlistId))
+    }
+
+    @Test
+    fun `insertSong no falla si la playlist no existe`() = runTest {
+        dao.insertSong(playlistId = 999, songId = 11, beforeSongId = null, afterSongId = null, updatedAt = 1_000)
+
+        assertTrue(dao.entries(999).isEmpty())
     }
 
     @Test
@@ -86,28 +133,39 @@ class PlaylistDaoTest {
     }
 
     @Test
-    fun `moveSong reordena y deja posiciones contiguas`() = runTest {
+    fun `moveSong mueve por cancion y deja posiciones contiguas`() = runTest {
         val playlistId = createPlaylist()
         dao.addSongs(playlistId, listOf(11, 12, 13), updatedAt = 2_000)
 
-        dao.moveSong(playlistId, fromIndex = 0, toIndex = 2, updatedAt = 3_000)
+        dao.moveSong(playlistId, movedSongId = 11, destinationSongId = 13, updatedAt = 3_000)
 
         assertEquals(listOf(12L, 13L, 11L), songIds(playlistId))
         assertEquals(listOf(0, 1, 2), positions(playlistId))
 
-        dao.moveSong(playlistId, fromIndex = 2, toIndex = 0, updatedAt = 4_000)
+        dao.moveSong(playlistId, movedSongId = 11, destinationSongId = 12, updatedAt = 4_000)
         assertEquals(listOf(11L, 12L, 13L), songIds(playlistId))
         assertEquals(listOf(0, 1, 2), positions(playlistId))
     }
 
     @Test
-    fun `moveSong con indices invalidos no cambia nada`() = runTest {
+    fun `moveSong conserva las entradas ocultas en sus posiciones`() = runTest {
+        val playlistId = createPlaylist()
+        dao.addSongs(playlistId, listOf(999, 11, 12, 13), updatedAt = 2_000)
+
+        dao.moveSong(playlistId, movedSongId = 13, destinationSongId = 11, updatedAt = 3_000)
+
+        assertEquals(listOf(999L, 13L, 11L, 12L), songIds(playlistId))
+        assertEquals(listOf(0, 1, 2, 3), positions(playlistId))
+    }
+
+    @Test
+    fun `moveSong sin canciones validas no cambia nada`() = runTest {
         val playlistId = createPlaylist()
         dao.addSongs(playlistId, listOf(11, 12), updatedAt = 2_000)
 
-        dao.moveSong(playlistId, fromIndex = 0, toIndex = 5, updatedAt = 3_000)
-        dao.moveSong(playlistId, fromIndex = -1, toIndex = 1, updatedAt = 4_000)
-        dao.moveSong(playlistId, fromIndex = 1, toIndex = 1, updatedAt = 5_000)
+        dao.moveSong(playlistId, movedSongId = 11, destinationSongId = 999, updatedAt = 3_000)
+        dao.moveSong(playlistId, movedSongId = 999, destinationSongId = 12, updatedAt = 4_000)
+        dao.moveSong(playlistId, movedSongId = 12, destinationSongId = 12, updatedAt = 5_000)
 
         assertEquals(listOf(11L, 12L), songIds(playlistId))
         assertEquals(2_000L, playlist(playlistId).updatedAt)
@@ -132,10 +190,10 @@ class PlaylistDaoTest {
         dao.addSongs(playlistId, listOf(11, 12), updatedAt = 2_000)
         assertEquals(2_000L, playlist(playlistId).updatedAt)
 
-        dao.insertSong(playlistId, songId = 13, index = 0, updatedAt = 3_000)
+        dao.insertSong(playlistId, songId = 13, beforeSongId = 11, afterSongId = null, updatedAt = 3_000)
         assertEquals(3_000L, playlist(playlistId).updatedAt)
 
-        dao.moveSong(playlistId, fromIndex = 0, toIndex = 2, updatedAt = 4_000)
+        dao.moveSong(playlistId, movedSongId = 13, destinationSongId = 12, updatedAt = 4_000)
         assertEquals(4_000L, playlist(playlistId).updatedAt)
 
         dao.removeSong(playlistId, songId = 11, updatedAt = 5_000)

@@ -7,12 +7,10 @@ import app.tictune.core.model.Song
 import app.tictune.core.model.SongSort
 import java.time.Clock
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 
 class RoomPlaylistRepository @Inject constructor(
     private val dao: PlaylistDao,
@@ -26,14 +24,14 @@ class RoomPlaylistRepository @Inject constructor(
     override fun observePlaylist(playlistId: Long): Flow<Playlist?> =
         dao.observePlaylist(playlistId).map { playlists -> playlists.firstOrNull()?.toPlaylist() }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observePlaylistSongs(playlistId: Long): Flow<List<Song>> =
         combine(
             dao.observeEntries(playlistId),
             libraryRepository.observeSongs(SongSort.TITLE),
-        ) { entries, _ -> entries.map { it.songId } }
-            .mapLatest { songIds -> libraryRepository.getSongsByIds(songIds) }
-            .distinctUntilChanged()
+        ) { entries, songs ->
+            val songsById = songs.associateBy { it.id }
+            entries.mapNotNull { songsById[it.songId] }
+        }.distinctUntilChanged()
 
     override suspend fun create(name: String): Long {
         val cleanName = name.trim()
@@ -58,7 +56,17 @@ class RoomPlaylistRepository @Inject constructor(
         dao.addSongs(playlistId, songIds, clock.millis())
 
     override suspend fun insertSong(playlistId: Long, songId: Long, index: Int) {
-        dao.insertSong(playlistId, songId, index, clock.millis())
+        val visible = visibleEntries(playlistId)
+        val targetIndex = index.coerceAtLeast(0)
+        val beforeSongId = visible.getOrNull(targetIndex)?.songId
+        val afterSongId = if (beforeSongId == null) visible.lastOrNull()?.songId else null
+        dao.insertSong(
+            playlistId = playlistId,
+            songId = songId,
+            beforeSongId = beforeSongId,
+            afterSongId = afterSongId,
+            updatedAt = clock.millis(),
+        )
     }
 
     override suspend fun removeSong(playlistId: Long, songId: Long) {
@@ -66,7 +74,24 @@ class RoomPlaylistRepository @Inject constructor(
     }
 
     override suspend fun moveSong(playlistId: Long, fromIndex: Int, toIndex: Int) {
-        dao.moveSong(playlistId, fromIndex, toIndex, clock.millis())
+        if (fromIndex == toIndex) return
+        val visible = visibleEntries(playlistId)
+        if (fromIndex !in visible.indices || toIndex !in visible.indices) return
+        dao.moveSong(
+            playlistId = playlistId,
+            movedSongId = visible[fromIndex].songId,
+            destinationSongId = visible[toIndex].songId,
+            updatedAt = clock.millis(),
+        )
+    }
+
+    private suspend fun visibleEntries(playlistId: Long): List<PlaylistEntryEntity> {
+        val entries = dao.entries(playlistId)
+        if (entries.isEmpty()) return emptyList()
+        val visibleIds = libraryRepository.getSongsByIds(entries.map { it.songId })
+            .map { it.id }
+            .toSet()
+        return entries.filter { it.songId in visibleIds }
     }
 
     private fun PlaylistWithCount.toPlaylist(): Playlist = Playlist(

@@ -47,6 +47,9 @@ abstract class PlaylistDao {
     @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_entries WHERE playlistId = :playlistId")
     abstract suspend fun maxPosition(playlistId: Long): Int
 
+    @Query("SELECT EXISTS(SELECT 1 FROM playlists WHERE id = :playlistId)")
+    abstract suspend fun playlistExists(playlistId: Long): Boolean
+
     @Insert
     abstract suspend fun insertPlaylist(playlist: PlaylistEntity): Long
 
@@ -76,6 +79,7 @@ abstract class PlaylistDao {
 
     @Transaction
     open suspend fun addSongs(playlistId: Long, songIds: List<Long>, updatedAt: Long): Int {
+        if (!playlistExists(playlistId)) return 0
         val existing = songIds(playlistId).toSet()
         var position = maxPosition(playlistId)
         var added = 0
@@ -89,9 +93,26 @@ abstract class PlaylistDao {
     }
 
     @Transaction
-    open suspend fun insertSong(playlistId: Long, songId: Long, index: Int, updatedAt: Long) {
+    open suspend fun insertSong(
+        playlistId: Long,
+        songId: Long,
+        beforeSongId: Long?,
+        afterSongId: Long?,
+        updatedAt: Long,
+    ) {
+        if (!playlistExists(playlistId)) return
         if (entry(playlistId, songId) != null) return
-        val target = index.coerceIn(0, maxPosition(playlistId) + 1)
+        val current = entries(playlistId)
+        val target = when {
+            beforeSongId != null ->
+                current.indexOfFirst { it.songId == beforeSongId }.takeIf { it >= 0 } ?: current.size
+            afterSongId != null ->
+                current.indexOfFirst { it.songId == afterSongId }
+                    .takeIf { it >= 0 }
+                    ?.plus(1)
+                    ?: current.size
+            else -> current.size
+        }
         shiftPositionsUp(playlistId, target)
         insertEntry(PlaylistEntryEntity(playlistId = playlistId, songId = songId, position = target))
         touchPlaylist(playlistId, updatedAt)
@@ -106,13 +127,20 @@ abstract class PlaylistDao {
     }
 
     @Transaction
-    open suspend fun moveSong(playlistId: Long, fromIndex: Int, toIndex: Int, updatedAt: Long) {
-        val current = entries(playlistId)
-        if (fromIndex !in current.indices || toIndex !in current.indices || fromIndex == toIndex) return
-        val reordered = current.toMutableList()
-        val moved = reordered.removeAt(fromIndex)
-        reordered.add(toIndex, moved)
-        updateEntries(reordered.mapIndexed { index, item -> item.copy(position = index) })
+    open suspend fun moveSong(
+        playlistId: Long,
+        movedSongId: Long,
+        destinationSongId: Long,
+        updatedAt: Long,
+    ) {
+        if (movedSongId == destinationSongId) return
+        val current = entries(playlistId).toMutableList()
+        val fromIndex = current.indexOfFirst { it.songId == movedSongId }
+        val destinationIndex = current.indexOfFirst { it.songId == destinationSongId }
+        if (fromIndex < 0 || destinationIndex < 0) return
+        val moved = current.removeAt(fromIndex)
+        current.add(destinationIndex, moved)
+        updateEntries(current.mapIndexed { index, item -> item.copy(position = index) })
         touchPlaylist(playlistId, updatedAt)
     }
 }
