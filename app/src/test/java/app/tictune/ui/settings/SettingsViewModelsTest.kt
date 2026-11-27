@@ -10,6 +10,7 @@ import app.tictune.ui.testing.TestLibraryRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,18 +54,14 @@ class SettingsViewModelsTest {
     }
 
     @Test
-    fun `reescanear avisa al terminar y el progreso sigue al escaneo`() = runTest {
+    fun `el progreso sigue al escaneo`() = runTest {
         val viewModel = SettingsViewModel(settings, library)
         viewModel.uiState.test {
             library.scanState.value = ScanState.SCANNING
             assertTrue(expectMostRecentItem().content().isScanning)
 
-            viewModel.rescanFinished.test {
-                viewModel.onRescan()
-                awaitItem()
-            }
-            assertEquals(1, library.rescans)
-            cancelAndIgnoreRemainingEvents()
+            library.scanState.value = ScanState.IDLE
+            assertFalse(expectMostRecentItem().content().isScanning)
         }
     }
 

@@ -14,6 +14,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -66,6 +69,7 @@ import app.tictune.ui.songmenu.SongDestinations
 import app.tictune.ui.songmenu.SongMenuHost
 import app.tictune.ui.songmenu.SongMenuViewModel
 import app.tictune.ui.testing.TestLibraryRepository
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -172,6 +176,87 @@ class ContentScreensTest {
         compose.onNodeWithText(songs[1].title).assertIsDisplayed()
     }
 
+    @Test
+    fun `el campo de buscar muestra lo escrito sin esperar al ViewModel`() {
+        val typed = mutableListOf<String>()
+        show {
+            SearchScreen(
+                initialQuery = "",
+                state = SearchUiState.Initial,
+                onBack = {}, onQueryChange = { typed += it }, onShowAll = {}, onSongClick = {},
+                onSongMenu = {}, onAlbum = {}, onArtist = {},
+            )
+        }
+
+        compose.onNode(hasSetTextAction()).performTextInput("mar")
+        compose.onNode(hasSetTextAction()).performTextInput("ea")
+
+        compose.onNode(hasSetTextAction()).assertTextContains("marea")
+        assertEquals(listOf("mar", "marea"), typed)
+        compose.onNodeWithContentDescription("Borrar búsqueda").performClick()
+        compose.onNodeWithText("Buscar en tu música").assertExists()
+        assertEquals("", typed.last())
+    }
+
+    private fun queueWithCurrent(order: List<Int>, current: Int) = QueueUiState.Content(
+        order.map { QueueItem("e$it", songs[it], isCurrent = it == current) },
+    )
+
+    @Test
+    fun `un arrastre en la cola no se pierde si cambia la cancion`() {
+        var current by mutableStateOf(0)
+        val moves = mutableListOf<Pair<String, Int>>()
+        show {
+            QueueScreen(
+                state = queueWithCurrent(listOf(0, 1, 2, 3, 4), current),
+                onBack = {}, onEntryClick = {}, onSongMenu = {},
+                onMove = { id, to -> moves += id to to },
+                onRemove = {},
+            )
+        }
+        val handle = compose.onNodeWithContentDescription("Arrastrar para reordenar ${songs[1].title}")
+        val step = with(compose.density) { 8.dp.toPx() }
+
+        handle.performTouchInput { down(center) }
+        repeat(8) {
+            handle.performTouchInput { moveBy(Offset(0f, step)) }
+            compose.waitForIdle()
+        }
+        current = 3 // termina la canción a mitad del arrastre
+        compose.waitForIdle()
+        repeat(8) {
+            handle.performTouchInput { moveBy(Offset(0f, step)) }
+            compose.waitForIdle()
+        }
+        handle.performTouchInput { up() }
+        compose.waitForIdle()
+
+        assertEquals(listOf("e1" to 3), moves)
+    }
+
+    @Test
+    fun `si la cola vuelve al orden anterior no reaparece el arrastrado`() {
+        var order by mutableStateOf(listOf(0, 1, 2))
+        show {
+            QueueScreen(
+                state = queueWithCurrent(order, 0),
+                onBack = {}, onEntryClick = {}, onSongMenu = {},
+                onMove = { _, to -> order = listOf(0, 2, 1).also { check(to == 2) } },
+                onRemove = {},
+            )
+        }
+        fun top(index: Int) =
+            compose.onNodeWithText(songs[index].title).fetchSemanticsNode().positionInRoot.y
+
+        dragDown(songs[1].title, rows = 1)
+        assertTrue(top(2) < top(1))
+
+        order = listOf(0, 1, 2)
+        compose.waitForIdle()
+
+        assertTrue(top(1) < top(2))
+    }
+
     private val queue = songs.mapIndexed { index, song -> QueueItem("e$index", song, isCurrent = index == 0) }
 
     @Test
@@ -257,7 +342,7 @@ class ContentScreensTest {
         val shown = mutableListOf<SearchSection>()
         show {
             SearchScreen(
-                query = "mar",
+                initialQuery = "mar",
                 state = SearchUiState.Results(
                     SearchResults(PreviewData.songs.take(7), emptyList(), emptyList()),
                     expanded = emptySet(),
@@ -354,7 +439,7 @@ class ContentScreensTest {
             AnnouncerSettingsScreen(
                 state = AnnouncerSettingsUiState.Content(
                     AnnouncerSettings(enabled = true), emptyList(),
-                    AnnouncerIndicator.MissingVoice, missingVoice = true,
+                    AnnouncerIndicator.MissingVoice,
                 ),
                 actions = AnnouncerActions(onInstallVoice = { installs++ }),
             )
@@ -374,7 +459,7 @@ class ContentScreensTest {
             AnnouncerSettingsScreen(
                 state = AnnouncerSettingsUiState.Content(
                     AnnouncerSettings(enabled = false), emptyList(),
-                    AnnouncerIndicator.Off, missingVoice = false,
+                    AnnouncerIndicator.Off,
                 ),
                 actions = AnnouncerActions(onTest = { tests++ }),
             )

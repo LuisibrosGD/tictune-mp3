@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,10 +48,13 @@ class ReorderState<T : Any>(
     private val keyOf: (T) -> Any,
     private val onDrop: (key: Any, toIndex: Int) -> Unit,
 ) {
-    private data class Reordered<T>(val base: List<T>, val items: List<T>)
+    private data class Reordered(val baseKeys: List<Any>, val keys: List<Any>)
 
-    /** Orden en pantalla; deja de valer en cuanto la fuente publica una lista distinta. */
-    private var reordered by mutableStateOf<Reordered<T>?>(null)
+    /**
+     * Orden en pantalla; deja de valer cuando la fuente cambia qué filas hay o en qué orden. Un
+     * cambio dentro de una fila (empieza otra canción) no interrumpe el arrastre.
+     */
+    private var reordered by mutableStateOf<Reordered?>(null)
 
     var draggedKey by mutableStateOf<Any?>(null)
         private set
@@ -65,17 +69,27 @@ class ReorderState<T : Any>(
     var isAtEdge by mutableStateOf(false)
         private set
 
-    val items: List<T>
-        get() {
-            val current = source()
-            val local = reordered
-            return if (local != null && local.base == current) local.items else current
+    val items: List<T> by derivedStateOf {
+        val current = source()
+        val local = reordered
+        if (local == null || current.map(keyOf) != local.baseKeys) {
+            current
+        } else {
+            val byKey = current.associateBy(keyOf)
+            local.keys.map(byKey::getValue)
         }
+    }
 
     private fun keys(): List<Any> = items.map(keyOf)
 
+    /** Descarta el orden en pantalla en cuanto la fuente pasa a otro: no debe reaparecer. */
+    fun forgetStaleOrder() {
+        val local = reordered ?: return
+        if (source().map(keyOf) != local.baseKeys) reordered = null
+    }
+
     fun start(key: Any) {
-        reordered = Reordered(source(), items)
+        reordered = Reordered(source().map(keyOf), keys())
         draggedKey = key
         dragOffset = 0f
         indexBeforeSwap = null
@@ -110,7 +124,7 @@ class ReorderState<T : Any>(
         if (dragged.index == firstIndex || visible.firstOrNull { it.key == target.key }?.index == firstIndex) {
             listState.requestScrollToItem(firstIndex, listState.firstVisibleItemScrollOffset)
         }
-        reordered = local.copy(items = local.items.moved(from, to))
+        reordered = local.copy(keys = local.keys.moved(from, to))
         dragOffset += dragged.offset - newOffset
         indexBeforeSwap = dragged.index
     }
@@ -181,6 +195,7 @@ fun <T : Any> rememberReorderState(
     val state = remember(listState) {
         ReorderState(listState, { source.value }, keyOf) { key, index -> drop.value(key, index) }
     }
+    LaunchedEffect(state, items) { state.forgetStaleOrder() }
     LaunchedEffect(state, state.isAtEdge) { state.autoScroll() }
     return state
 }

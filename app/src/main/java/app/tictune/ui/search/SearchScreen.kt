@@ -44,7 +44,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -74,10 +76,9 @@ fun SearchRoute(
     viewModel: SearchViewModel = hiltViewModel(),
     songMenu: SongMenuViewModel = hiltViewModel(),
 ) {
-    val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SearchScreen(
-        query = query,
+        initialQuery = viewModel.initialQuery,
         state = state,
         onBack = onBack,
         onQueryChange = viewModel::onQueryChange,
@@ -92,7 +93,7 @@ fun SearchRoute(
 
 @Composable
 fun SearchScreen(
-    query: String,
+    initialQuery: String,
     state: SearchUiState,
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
@@ -103,7 +104,7 @@ fun SearchScreen(
     onArtist: (Long) -> Unit,
 ) {
     Scaffold(
-        topBar = { SearchBar(query, onQueryChange, onBack) },
+        topBar = { SearchBar(initialQuery, onQueryChange, onBack) },
     ) { padding ->
         val modifier = Modifier
             .fillMaxSize()
@@ -226,7 +227,15 @@ private fun LazyListScope.artistSection(
 }
 
 @Composable
-private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onBack: () -> Unit) {
+private fun SearchBar(initialQuery: String, onQueryChange: (String) -> Unit, onBack: () -> Unit) {
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initialQuery, TextRange(initialQuery.length)))
+    }
+    fun change(value: TextFieldValue) {
+        val textChanged = value.text != field.text
+        field = value
+        if (textChanged) onQueryChange(value.text)
+    }
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     // El teclado se abre al entrar, no cada vez que se vuelve de un detalle.
@@ -259,8 +268,8 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onBack: ()
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null)
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    value = field,
+                    onValueChange = ::change,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
@@ -271,21 +280,21 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onBack: ()
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(focus),
-                    decorationBox = { field ->
+                    decorationBox = { textField ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) {
+                            if (field.text.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.search_hint),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            field()
+                            textField()
                         }
                     },
                 )
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
+                if (field.text.isNotEmpty()) {
+                    IconButton(onClick = { change(TextFieldValue()) }) {
                         Icon(
                             Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.search_clear),
@@ -301,7 +310,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onBack: ()
 @Composable
 private fun SearchPreview() = TicTunePreview {
     SearchScreen(
-        query = "mar",
+        initialQuery = "mar",
         state = SearchUiState.Results(
             SearchResults(PreviewData.songs.take(7), PreviewData.albums, PreviewData.artists.take(1)),
             expanded = emptySet(),

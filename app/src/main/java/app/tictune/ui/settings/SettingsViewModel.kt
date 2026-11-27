@@ -11,11 +11,8 @@ import app.tictune.core.model.ThemeMode
 import app.tictune.ui.common.asUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 sealed interface SettingsUiState {
@@ -32,7 +29,7 @@ sealed interface SettingsUiState {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val libraryRepository: LibraryRepository,
+    libraryRepository: LibraryRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -48,11 +45,6 @@ class SettingsViewModel @Inject constructor(
         )
     }.asUiState(viewModelScope, SettingsUiState.Loading)
 
-    private val rescans = Channel<Unit>(Channel.BUFFERED)
-
-    /** Emite cuando termina un reescaneo pedido desde esta pantalla (CA-12.3). */
-    val rescanFinished: Flow<Unit> = rescans.receiveAsFlow()
-
     fun onThemeSelected(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
@@ -63,12 +55,5 @@ class SettingsViewModel @Inject constructor(
 
     fun onAnnouncerEnabledChange(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.updateAnnouncer { it.copy(enabled = enabled) } }
-    }
-
-    fun onRescan() {
-        viewModelScope.launch {
-            libraryRepository.rescan()
-            rescans.send(Unit)
-        }
     }
 }

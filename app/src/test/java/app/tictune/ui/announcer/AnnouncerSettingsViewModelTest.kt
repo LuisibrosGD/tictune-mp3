@@ -73,6 +73,17 @@ class AnnouncerSettingsViewModelTest {
     }
 
     @Test
+    fun `un motor con error se trata como falta de voz`() = runTest {
+        viewModel.uiState.test {
+            announcer.setTtsState(TtsState.ERROR)
+
+            val content = expectMostRecentItem().content()
+            assertEquals(AnnouncerIndicator.MissingVoice, content.indicator)
+            assertTrue(content.missingVoice)
+        }
+    }
+
+    @Test
     fun `probar avisa solo si la voz no esta lista`() = runTest {
         viewModel.testFailed.test {
             viewModel.onTest()

@@ -54,6 +54,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.tictune.R
 import app.tictune.core.permissions.AudioPermission
+import app.tictune.ui.common.CollectEvents
 import app.tictune.ui.common.LocalMessages
 import app.tictune.ui.common.Messages
 import app.tictune.ui.components.MiniPlayer
@@ -95,6 +96,8 @@ fun TicTuneApp(openPlayerRequests: Flow<Unit> = emptyFlow()) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val messages = remember { Messages(snackbarHostState, scope) }
+    val rescanDone = stringResource(R.string.settings_rescan_done)
+    CollectEvents(appViewModel.rescanFinished) { messages.show(rescanDone) }
     val startDestination: Any = remember {
         if (AudioPermission.isGranted(context)) Songs else Permissions
     }
@@ -152,6 +155,7 @@ fun TicTuneApp(openPlayerRequests: Flow<Unit> = emptyFlow()) {
                             launchSingleTop = true
                         }
                     },
+                    onRescan = appViewModel::onRescanRequested,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)

@@ -130,6 +130,6 @@ class SearchViewModelTest {
     fun `el texto se conserva en el estado guardado`() {
         viewModel().onQueryChange("costa")
 
-        assertEquals("costa", viewModel().query.value)
+        assertEquals("costa", viewModel().initialQuery)
     }
 }

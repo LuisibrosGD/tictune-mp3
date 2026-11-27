@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.SettingsRepository
 import app.tictune.core.contract.TimeAnnouncer
 import app.tictune.core.model.AnnouncerSettings
-import app.tictune.core.model.TtsState
 import app.tictune.core.model.TtsVoice
 import app.tictune.ui.common.AnnouncerIndicator
 import app.tictune.ui.common.announcerIndicator
@@ -25,9 +24,13 @@ sealed interface AnnouncerSettingsUiState {
         val settings: AnnouncerSettings,
         val voices: List<TtsVoice>,
         val indicator: AnnouncerIndicator,
-        /** Sin voz en español: aviso con «Instalar voz» y sin «Probar» (CA-11.4). */
-        val missingVoice: Boolean,
-    ) : AnnouncerSettingsUiState
+    ) : AnnouncerSettingsUiState {
+        /**
+         * Sin voz en español, o con el motor en error: aviso con «Instalar voz» y sin «Probar»
+         * (CA-11.4). Sale del indicador para que P9 y P11 digan lo mismo.
+         */
+        val missingVoice: Boolean get() = indicator == AnnouncerIndicator.MissingVoice
+    }
 }
 
 @HiltViewModel
@@ -45,7 +48,6 @@ class AnnouncerSettingsViewModel @Inject constructor(
             settings = settings.announcer,
             voices = voices,
             indicator = announcerIndicator(status),
-            missingVoice = status.ttsState == TtsState.NO_SPANISH_VOICE,
         )
     }.asUiState(viewModelScope, AnnouncerSettingsUiState.Loading)
 

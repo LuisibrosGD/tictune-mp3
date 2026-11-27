@@ -453,7 +453,6 @@ private fun AnnouncerSettingsPreview() = TicTunePreview {
             settings = AnnouncerSettings(enabled = true),
             voices = listOf(TtsVoice("es-us-x-sfb-local", "Español (Estados Unidos)", false)),
             indicator = AnnouncerIndicator.Paused,
-            missingVoice = false,
         ),
         actions = AnnouncerActions(),
     )

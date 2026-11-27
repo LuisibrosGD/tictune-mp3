@@ -42,8 +42,13 @@ class SearchViewModel @Inject constructor(
     private val playerController: PlayerController,
 ) : ViewModel() {
 
-    /** El texto del campo, aparte del estado para que escribir no espere a la búsqueda. */
-    val query: StateFlow<String> = savedStateHandle.getStateFlow(KEY_QUERY, "")
+    private val query: StateFlow<String> = savedStateHandle.getStateFlow(KEY_QUERY, "")
+
+    /**
+     * Texto con el que empieza el campo. Después manda la pantalla: un campo alimentado desde un
+     * flujo pierde letras y mueve el cursor al escribir deprisa.
+     */
+    val initialQuery: String get() = query.value
 
     private val expanded = MutableStateFlow(emptySet<SearchSection>())
 

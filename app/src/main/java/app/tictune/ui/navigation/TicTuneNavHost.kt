@@ -31,6 +31,7 @@ fun TicTuneNavHost(
     navController: NavHostController,
     startDestination: Any,
     onPermissionGranted: () -> Unit,
+    onRescan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
@@ -40,7 +41,7 @@ fun TicTuneNavHost(
         tabs(navController)
         details(navController)
         player(navController)
-        settings(navController)
+        settings(navController, onRescan)
     }
 }
 
@@ -120,12 +121,13 @@ private fun NavGraphBuilder.player(navController: NavHostController) {
     }
 }
 
-private fun NavGraphBuilder.settings(navController: NavHostController) {
+private fun NavGraphBuilder.settings(navController: NavHostController, onRescan: () -> Unit) {
     composable<Settings> { entry ->
         SettingsRoute(
             onBack = { navController.back(entry) },
             onAnnouncer = { navController.open(AnnouncerSettings) },
             onExcludedFolders = { navController.open(ExcludedFolders) },
+            onRescan = onRescan,
         )
     }
     composable<ExcludedFolders> { entry ->

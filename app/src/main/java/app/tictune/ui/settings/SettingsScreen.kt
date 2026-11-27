@@ -50,8 +50,6 @@ import app.tictune.R
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.AppPalette
 import app.tictune.core.model.ThemeMode
-import app.tictune.ui.common.CollectEvents
-import app.tictune.ui.common.LocalMessages
 import app.tictune.ui.components.BackTopBar
 import app.tictune.ui.components.CircleIcon
 import app.tictune.ui.components.LoadingState
@@ -76,12 +74,10 @@ fun SettingsRoute(
     onBack: () -> Unit,
     onAnnouncer: () -> Unit,
     onExcludedFolders: () -> Unit,
+    onRescan: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val messages = LocalMessages.current
-    val rescanDone = stringResource(R.string.settings_rescan_done)
-    CollectEvents(viewModel.rescanFinished) { messages.show(rescanDone) }
     SettingsScreen(
         state = state,
         actions = SettingsActions(
@@ -91,7 +87,7 @@ fun SettingsRoute(
             onAnnouncerEnabledChange = viewModel::onAnnouncerEnabledChange,
             onAnnouncer = onAnnouncer,
             onExcludedFolders = onExcludedFolders,
-            onRescan = viewModel::onRescan,
+            onRescan = onRescan,
         ),
     )
 }
