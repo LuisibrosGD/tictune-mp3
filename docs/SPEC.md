@@ -351,7 +351,7 @@ Shell = TopAppBar [Buscar] [Ajustes] + contenido de la pestaña + Mini‑player 
 Hojas: "Agregar a playlist", "Nueva playlist" (diálogo), menú por canción
 ```
 
-Rutas tipadas (`ui/navigation/Routes.kt`): `Permissions`, `Songs`, `Albums`, `AlbumDetail(albumId)`, `Artists`, `ArtistDetail(artistId)`, `Playlists`, `PlaylistDetail(playlistId)`, `Search`, `Player`, `Queue`, `Settings`, `AnnouncerSettings`.
+Rutas tipadas (`ui/navigation/Routes.kt`): `Permissions`, `Songs`, `Albums`, `AlbumDetail(albumId)`, `Artists`, `ArtistDetail(artistId)`, `Playlists`, `PlaylistDetail(playlistId)`, `Search`, `Player`, `Queue`, `Settings`, `AnnouncerSettings`, `ExcludedFolders`.
 
 Reglas generales:
 - La pestaña seleccionada y su pila se conservan al cambiar de pestaña (`saveState`/`restoreState`).
@@ -386,7 +386,7 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 - **CA-2.1** Muestra todas las canciones no excluidas con título, artista, duración y carátula o marcador.
 - **CA-2.2** Los tres órdenes funcionan (Título A→Z sin distinguir tildes, Artista A→Z, Recientes por fecha de alta descendente) y el elegido se mantiene tras cerrar la app.
 - **CA-2.3** Tocar la canción N reproduce esa canción y la cola queda con la lista en el orden visible.
-- **CA-2.4** "Aleatorio todo" activa aleatorio y empieza a sonar; deshabilitado si no hay canciones.
+- **CA-2.4** "Aleatorio todo" activa aleatorio y empieza a sonar; oculto si no hay canciones (como el frame del estado vacío).
 - **CA-2.5** Con 0 canciones se ve el estado vacío; Reescanear llama a `rescan()`.
 - **CA-2.6** La lista de 2 000 canciones desplaza sin tirones visibles (claves estables `key = song.id`).
 
@@ -427,7 +427,7 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 - **CA-6.3** "Nueva" crea la playlist con la canción ya dentro.
 
 #### P7 · Buscar
-- **Contenido:** campo de texto con foco automático y teclado abierto, botón borrar; resultados en secciones **Canciones**, **Álbumes**, **Artistas** (cada una con máximo 5 y "Ver todo" si hay más).
+- **Contenido:** campo de texto con foco automático y teclado abierto, botón borrar; resultados en secciones **Canciones**, **Álbumes**, **Artistas** (cada una con máximo 5 y "Ver todo" si hay más; "Ver todo" despliega la sección en la misma pantalla).
 - **Comportamiento:** busca 300 ms después de dejar de escribir.
 - **Estados:** inicial (sin texto: "Busca canciones, álbumes o artistas"), sin resultados ("Sin resultados para «texto»"), resultados.
 - **CA-7.1** "cancion" encuentra "Canción" (sin tildes) y la búsqueda no distingue mayúsculas.
@@ -476,7 +476,7 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
   7. Botón **Probar** (llama a `speakTest()`; dice la hora actual).
   8. Nota fija: "Solo anuncia mientras suena música".
   9. Línea de estado: "Próximo anuncio: 3:30 p. m." / "En pausa" / "Apagado".
-- **Sin voz en español** (`NO_SPANISH_VOICE`): tarjeta de aviso con botón **Instalar voz** (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`); Probar deshabilitado.
+- **Sin voz en español** (`NO_SPANISH_VOICE`, o el motor en `ERROR`): tarjeta de aviso con botón **Instalar voz** (`TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA`); Probar deshabilitado.
 - Los controles 2–7 se ven atenuados (no ocultos) con el interruptor apagado, salvo Probar, que siempre funciona.
 - **CA-11.1** Cada cambio se guarda al momento en DataStore y se mantiene tras cerrar la app.
 - **CA-11.2** Probar dice la hora actual con la voz y el volumen elegidos, aunque no suene música.
