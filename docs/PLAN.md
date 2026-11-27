@@ -9,11 +9,12 @@ Fase 1  SPEC + PLAN (Claude) ──► el dueño aprueba
 Fase 2  Figma (Command Code) ──► Claude audita ──► el dueño aprueba
 Fase 3a T1 Base (Qoder, hecha)
 Fase 3b T2 Player (Antigravity)  ∥  T4 Biblioteca + playlists (Command Code)   ← dependen de T1
-Fase 3c T3 TimeAnnouncer (Command Code)  ∥  T5 UI (Antigravity)               ← dependen de T2 y T4
+Fase 3c T3 TimeAnnouncer (Command Code)  ∥  T5 UI (Claude Sonnet)             ← dependen de T2 y T4
 Fase 4  Auditoría final (Claude) + firma del APK (Command Code) + prueba del dueño
 ```
 
 - **Equipo desde el 2026-11-27:** Qoder sale del equipo. Antigravity hace T2 y luego T5; Command Code hace T4 y luego T3 y la firma del APK. Cada uno empieza su tarea de 3c cuando termina la de 3b y se cumplen las dependencias.
+- **Cambio del 2026-11-27 (Fase 3c):** Antigravity se queda sin cuota unos 7 días. Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio), que ya hizo los arreglos de la ronda 2 de T2, ejecuta T5. Reparto de la 3c: T3 Command Code, T5 Claude Sonnet. Claude Opus sigue solo planificando y auditando.
 
 - Una subfase arranca solo cuando todas sus dependencias están **mergeadas en `main`**.
 - En 3c, si T3 y T5 terminan a la vez, se mergea primero T3; T5 hace rebase sobre `main` antes de su merge.
@@ -147,7 +148,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Command Code) + prueba del du
 
 ---
 
-### T5 · UI — Antigravity · rama `feat/T5-ui`
+### T5 · UI — Claude Sonnet · rama `feat/T5-ui`
 **Depende de:** T2 y T4 (y T1). **Paralela con:** T3.
 **Skills:** `mobile-android-design`, `android-development`.
 

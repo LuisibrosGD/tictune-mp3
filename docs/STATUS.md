@@ -11,7 +11,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T2 Player | Antigravity (arreglos de la ronda 2: Claude Sonnet) | Aprobada; [PR #12](https://github.com/LuisibrosGD/tictune-mp3/pull/12) listo para merge | [PR #10](https://github.com/LuisibrosGD/tictune-mp3/pull/10) mergeado el 2026-11-27 hasta `7300f88`; el resto llega en el PR #12. Aprobado en la ronda 2 (2026-11-27): el cierre de la app al quitar y mover con aleatorio (B1), la guía de prueba del dueño (B2), el código muerto (M1), los comandos vacíos de `onConnect` y el doble toque al acabar la cola, resueltos; 120 tests en total. Con el PR #12 en `main`, la Fase 3b queda lista para la prueba del dueño con la pantalla de depuración (pasos en el cuerpo del PR #12). Desvíos y pendientes abajo, en "T2 · desvíos aceptados" y "T2 · pendientes para T5"; la rama remota `feat/T2-player` sobra |
 | T3 TimeAnnouncer | Command Code | Pendiente | Fase 3c, en paralelo con T5; Command Code la empieza al terminar T4. Pasó de Qoder a Command Code el 2026-11-27 |
 | T4 Biblioteca + playlists | Command Code | Hecha | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9), mergeado el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
-| T5 UI | Antigravity | Pendiente | Fase 3c; Antigravity la empieza al terminar T2 |
+| T5 UI | Claude Sonnet | Pendiente | Fase 3c, en paralelo con T3. Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
 | Fase 4: auditoría final + APK | Claude / Command Code | Pendiente | La firma del APK pasó de Qoder a Command Code el 2026-11-27. Al final, el dueño prueba el APK release |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
@@ -24,7 +24,8 @@ Desde el 2026-11-27 (modelos y skills en `docs/AGENTS-SKILLS.md`):
 |---|---|
 | Claude | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
 | Command Code | Figma (Fase 2), T4, T3, firma del APK (Fase 4) |
-| Antigravity | T2, T5 |
+| Claude Sonnet | Arreglos de la ronda 2 de T2, T5 |
+| Antigravity | T2 (sin cuota unos 7 días desde el 2026-11-27) |
 | El dueño | Prueba la app en su teléfono con el APK de cada PR y dice qué falta (PLAN §1 regla 9, §3.3) |
 
 Qoder hizo T1 y salió del equipo.
@@ -204,5 +205,6 @@ No bloquearon la aprobación del PR #9.
 
 ## Decisiones del dueño
 
+- **2026-11-27 · T5 a Claude Sonnet:** Antigravity se queda sin cuota (~7 días). Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) ejecuta T5, además de los arreglos de T2 que ya hizo; las skills de T5 pasan a Sonnet. Reparto de la 3c: T3 Command Code, T5 Claude Sonnet. Claude Opus sigue solo planificando y auditando. Ver PLAN §0 y `docs/AGENTS-SKILLS.md`.
 - **2026-11-27 · Equipo y pruebas:** Qoder sale del equipo (demasiado lento). T2 pasa a Antigravity (Fase 3b, en paralelo con T4) y T3 y la firma del APK pasan a Command Code (T3 en Fase 3c, en paralelo con T5). Los agentes ya no prueban en emulador: el dueño prueba la app en su teléfono y dice qué falta; los tests unitarios siguen. Ver PLAN §0, §1 regla 9 y §3.3.
 - **2026-11-26 · Paletas:** las 3 paletas de Figma (Cobre, Menta, Índigo) van dentro de la app y el usuario elige una en Ajustes generales (P12), junto a Tema; por defecto Cobre; sin color dinámico. El Figma se diseña solo con Cobre (variables Claro/Oscuro); T1 toma los hex de Menta e Índigo de la página Paletas. Ver SPEC §3.3, §4.2 (CA-12.4), §5.4 y PLAN T1/T5 y §4.
