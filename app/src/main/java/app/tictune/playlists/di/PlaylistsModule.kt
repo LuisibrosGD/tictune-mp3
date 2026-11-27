@@ -1,20 +1,35 @@
 package app.tictune.playlists.di
 
-import app.tictune.core.contract.LibraryRepository
+import android.content.Context
 import app.tictune.core.contract.PlaylistRepository
-import app.tictune.core.fake.FakePlaylistRepository
+import app.tictune.playlists.PlaylistDao
+import app.tictune.playlists.RoomPlaylistRepository
+import app.tictune.playlists.TicTuneDatabase
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object PlaylistsModule {
+abstract class PlaylistsModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun providePlaylistRepository(libraryRepository: LibraryRepository): PlaylistRepository =
-        FakePlaylistRepository(libraryRepository)
+    abstract fun bindPlaylistRepository(implementation: RoomPlaylistRepository): PlaylistRepository
+
+    companion object {
+
+        @Provides
+        @Singleton
+        fun provideDatabase(@ApplicationContext context: Context): TicTuneDatabase =
+            TicTuneDatabase.build(context)
+
+        @Provides
+        @Singleton
+        fun providePlaylistDao(database: TicTuneDatabase): PlaylistDao = database.playlistDao()
+    }
 }
