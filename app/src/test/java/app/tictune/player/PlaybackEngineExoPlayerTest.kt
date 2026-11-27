@@ -1,14 +1,11 @@
 package app.tictune.player
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
-import android.os.Bundle
 import android.os.Looper
-import androidx.media3.common.Player
-import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
-import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
 import app.tictune.core.fake.FakeSettingsRepository
 import app.tictune.core.model.Song
@@ -19,6 +16,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,48 +26,32 @@ import org.robolectric.annotation.Config
 
 /**
  * End to end with the real ExoPlayer and MediaSession of [PlaybackEngine], driven through the
- * [MediaControllerPlayerController] over a real [MediaController]. Fake players cannot catch the
- * checks Media3 makes on its own state.
+ * [MediaControllerPlayerController] over a real MediaController. Fake players cannot catch the
+ * checks and defaults Media3 applies on its own side.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PlaybackEngineExoPlayerTest {
 
     private class CapturingGateway : AudioFocusGateway {
-        override fun requestFocus(listener: (Int) -> Unit): Int = AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        override fun abandonFocus() = Unit
-    }
+        private var listener: ((Int) -> Unit)? = null
 
-    private class SessionConnector(
-        private val context: Context,
-        private val session: MediaSession,
-    ) : MediaControllerConnector {
-        var mediaController: MediaController? = null
-        private var requested = false
-
-        override fun connectAsync(listener: (Player) -> Unit) {
-            if (requested) return
-            requested = true
-            val future = MediaController.Builder(context, session.token).buildAsync()
-            future.addListener(
-                {
-                    val connected = future.get()
-                    mediaController = connected
-                    listener(connected)
-                },
-                context.mainExecutor,
-            )
+        override fun requestFocus(listener: (Int) -> Unit): Int {
+            this.listener = listener
+            return AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         }
 
-        override fun sendCustomCommand(player: Player, action: String, args: Bundle) {
-            (player as MediaController).sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+        override fun abandonFocus() = Unit
+
+        fun change(focusChange: Int) {
+            checkNotNull(listener).invoke(focusChange)
         }
     }
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val gateway = CapturingGateway()
     private lateinit var engine: PlaybackEngine
-    private lateinit var connector: SessionConnector
+    private lateinit var session: MediaSession
     private lateinit var controller: MediaControllerPlayerController
     private lateinit var songs: List<Song>
 
@@ -85,22 +67,31 @@ class PlaybackEngineExoPlayerTest {
             mainDispatcher = Dispatchers.Unconfined,
             random = Random(3),
         )
-        connector = SessionConnector(context, engine.acquireSession(context))
         controller = MediaControllerPlayerController(
-            connector = connector,
+            connector = ServiceMediaControllerConnector(context) {
+                session = engine.acquireSession(context)
+                session.token
+            },
             mainDispatcher = Dispatchers.Main.immediate,
             random = Random(5),
         )
         val uri = Uri.fromFile(silentWav()).toString()
         songs = (1L..5L).map { id -> testSong(id, uri) }
-        awaitUntil("controller connected") { connector.mediaController != null }
     }
 
     @After
     fun tearDown() {
-        connector.mediaController?.release()
         engine.releaseSession()
         idle()
+    }
+
+    @Test
+    fun `the app controller replaces the queue and plays from the start index`() {
+        controller.playSongs(songs, startIndex = 2)
+
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), queueIds())
+        assertEquals(2, controller.playbackState.value.currentIndex)
     }
 
     @Test
@@ -118,12 +109,95 @@ class PlaybackEngineExoPlayerTest {
 
         controller.moveQueueItem(3, 1)
         val afterMove = afterRemove.toMutableList().apply { add(1, removeAt(3)) }
-        awaitUntil("entry moved, queue is ${queueIds()}") { queueIds() == afterMove }
+        awaitUntil("entry moved") { queueIds() == afterMove }
+    }
+
+    @Test
+    fun `a new shuffled list with shuffle already on starts at the head of the queue`() {
+        controller.playSongs(songs, shuffle = true)
+        awaitUntil("first shuffled queue") { controller.playbackState.value.isPlaying }
+
+        repeat(3) { round ->
+            val next = songs.map { it.copy(id = it.id + 10 * (round + 1)) }
+            controller.playSongs(next, shuffle = true)
+            awaitUntil("round $round starts at the head") {
+                queueIds().toSet() == next.map { it.id }.toSet() &&
+                    controller.playbackState.value.isPlaying
+            }
+            settle()
+            assertEquals(0, controller.playbackState.value.currentIndex)
+        }
+    }
+
+    @Test
+    fun `session previous restarts the song above 3s and goes back at or below it`() {
+        controller.playSongs(songs, startIndex = 2)
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+
+        controller.seekTo(10_000L)
+        awaitUntil("seeked") { session.player.currentPosition >= 10_000L }
+        session.player.seekToPrevious()
+        awaitUntil("restarted") { session.player.currentPosition < 3_000L }
+        assertEquals(2, session.player.currentMediaItemIndex)
+
+        session.player.seekToPrevious()
+        awaitUntil("went back") { session.player.currentMediaItemIndex == 1 }
+    }
+
+    @Test
+    fun `disconnecting the headphones pauses the music`() {
+        controller.playSongs(songs)
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+
+        disconnectHeadphones()
+
+        awaitUntil("paused") { !session.player.playWhenReady }
+    }
+
+    @Test
+    fun `headphones disconnected during a transient focus loss stay paused when focus returns`() {
+        controller.playSongs(songs)
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+        gateway.change(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        awaitUntil("paused by focus") { !controller.playbackState.value.isPlaying }
+
+        disconnectHeadphones()
+        settle()
+        gateway.change(AudioManager.AUDIOFOCUS_GAIN)
+        settle()
+
+        assertFalse(session.player.playWhenReady)
+    }
+
+    @Test
+    fun `a released session empties the state and the next command reconnects`() {
+        controller.playSongs(songs)
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+
+        engine.releaseSession()
+        awaitUntil("state cleared") {
+            controller.queue.value.isEmpty() && controller.playbackState.value.currentSong == null
+        }
+
+        controller.playSongs(songs, startIndex = 1)
+        awaitUntil("playing on the new session") {
+            controller.playbackState.value.isPlaying && controller.playbackState.value.currentIndex == 1
+        }
+    }
+
+    private fun disconnectHeadphones() {
+        context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
     }
 
     private fun queueIds(): List<Long> = controller.queue.value.map { it.song.id }
 
     private fun idle() = Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+    /** Lets the playback thread and the main looper deliver whatever is already pending. */
+    private fun settle() = repeat(30) {
+        idle()
+        Thread.sleep(10)
+    }
 
     private fun awaitUntil(what: String, condition: () -> Boolean) {
         val deadline = System.nanoTime() + 5_000_000_000L

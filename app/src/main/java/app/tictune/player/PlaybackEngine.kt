@@ -41,11 +41,12 @@ interface PlaybackNoticeReporter {
     fun showTrackSkippedNotice(songTitle: String?)
 }
 
-private class ToastPlaybackNoticeReporter(
+internal class ToastPlaybackNoticeReporter(
     private val context: Context,
 ) : PlaybackNoticeReporter {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var currentToast: Toast? = null
 
     override fun showTrackSkippedNotice(songTitle: String?) {
         val message = if (songTitle.isNullOrBlank()) {
@@ -54,7 +55,9 @@ private class ToastPlaybackNoticeReporter(
             context.getString(R.string.player_track_error_skipped, songTitle)
         }
         val showToast = Runnable {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            // Several broken files in a row must not pile up a long queue of toasts.
+            currentToast?.cancel()
+            currentToast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also { it.show() }
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             showToast.run()
@@ -191,6 +194,10 @@ class PlaybackEngine internal constructor(
                 }
 
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    // Unplugging headphones is a user pause: regaining focus must not resume on the speaker.
+                    if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                        audioFocusController.onUserPause()
+                    }
                     if (playWhenReady && !audioFocusController.hasFocus) {
                         if (!audioFocusController.requestFocus()) {
                             player.pause()
@@ -251,6 +258,7 @@ class PlaybackEngine internal constructor(
         } else {
             consecutiveErrors = 0
             player.stop()
+            audioFocusController.abandonFocus()
             _isPlaying.value = false
         }
     }
@@ -305,14 +313,6 @@ class PlaybackEngine internal constructor(
             super.stop()
         }
 
-        override fun seekToPrevious() {
-            if (super.getCurrentPosition() > PREVIOUS_THRESHOLD_MS) {
-                super.seekTo(0L)
-            } else {
-                super.seekToPrevious()
-            }
-        }
-
         override fun setShuffleModeEnabled(shuffleModeEnabled: Boolean) {
             if (shuffleModeEnabled && !super.getShuffleModeEnabled()) {
                 applyFreshShuffleOrder(exo, super.getCurrentMediaItemIndex())
@@ -352,7 +352,6 @@ class PlaybackEngine internal constructor(
             if (controller.isTrusted) {
                 result.setAvailableSessionCommands(
                     MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
-                        .add(SessionCommand(ACTION_RESHUFFLE, Bundle.EMPTY))
                         .add(SessionCommand(ACTION_MOVE_PLAY_ORDER, Bundle.EMPTY))
                         .build(),
                 )
@@ -373,36 +372,24 @@ class PlaybackEngine internal constructor(
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
-            return when (customCommand.customAction) {
-                ACTION_RESHUFFLE -> {
-                    val requestedStart = args.getInt(EXTRA_START_INDEX, exo.currentMediaItemIndex)
-                    applyFreshShuffleOrder(exo, requestedStart)
-                    if (!exo.shuffleModeEnabled) {
-                        exo.shuffleModeEnabled = true
-                    }
-                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-                }
-
-                ACTION_MOVE_PLAY_ORDER -> {
-                    val fromPlayIndex = args.getInt(EXTRA_FROM_INDEX, -1)
-                    val toPlayIndex = args.getInt(EXTRA_TO_INDEX, -1)
-                    if (exo.shuffleModeEnabled) {
-                        moveInShuffledPlayOrder(exo, fromPlayIndex, toPlayIndex)
-                    }
-                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-                }
-
-                else -> super.onCustomCommand(session, controller, customCommand, args)
+            if (customCommand.customAction != ACTION_MOVE_PLAY_ORDER) {
+                return super.onCustomCommand(session, controller, customCommand, args)
             }
+            if (exo.shuffleModeEnabled) {
+                moveInShuffledPlayOrder(
+                    player = exo,
+                    fromPlayIndex = args.getInt(EXTRA_FROM_INDEX, -1),
+                    toPlayIndex = args.getInt(EXTRA_TO_INDEX, -1),
+                )
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
     }
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "open_player"
         const val PREVIOUS_THRESHOLD_MS = 3_000L
-        const val ACTION_RESHUFFLE = "app.tictune.player.action.RESHUFFLE"
         const val ACTION_MOVE_PLAY_ORDER = "app.tictune.player.action.MOVE_PLAY_ORDER"
-        const val EXTRA_START_INDEX = "start_index"
         const val EXTRA_FROM_INDEX = "from_index"
         const val EXTRA_TO_INDEX = "to_index"
     }

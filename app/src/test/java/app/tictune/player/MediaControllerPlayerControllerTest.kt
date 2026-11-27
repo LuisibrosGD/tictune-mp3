@@ -59,9 +59,9 @@ class MediaControllerPlayerControllerTest {
         private var connected = false
         private val shouldAutoConnect = autoConnect
 
-        override fun connectAsync(listener: (Player) -> Unit) {
+        override fun connectAsync(onConnected: (Player) -> Unit, onDisconnected: () -> Unit) {
             if (connected) return
-            pendingListener = listener
+            pendingListener = onConnected
             if (shouldAutoConnect) {
                 completeConnection()
             }

@@ -123,26 +123,38 @@ object PlayerStateMapper {
 }
 
 interface MediaControllerConnector {
-    fun connectAsync(listener: (Player) -> Unit)
+    /** Connects unless there is already a connection or an attempt in progress. */
+    fun connectAsync(onConnected: (Player) -> Unit, onDisconnected: () -> Unit)
     fun sendCustomCommand(player: Player, action: String, args: Bundle)
 }
 
-private class ServiceMediaControllerConnector(
+internal class ServiceMediaControllerConnector(
     private val context: Context,
+    private val sessionToken: () -> SessionToken = {
+        SessionToken(context, ComponentName(context, PlaybackService::class.java))
+    },
 ) : MediaControllerConnector {
 
     private val mainExecutor: Executor = ContextCompat.getMainExecutor(context)
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
-    override fun connectAsync(listener: (Player) -> Unit) {
+    override fun connectAsync(onConnected: (Player) -> Unit, onDisconnected: () -> Unit) {
         if (controllerFuture != null) return
-        val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, sessionToken).buildAsync()
+        val future = MediaController.Builder(context, sessionToken())
+            .setListener(
+                object : MediaController.Listener {
+                    override fun onDisconnected(controller: MediaController) {
+                        controllerFuture = null
+                        onDisconnected()
+                    }
+                },
+            )
+            .buildAsync()
         controllerFuture = future
         future.addListener(
             {
                 runCatching { future.get() }
-                    .onSuccess { controller -> listener(controller) }
+                    .onSuccess { controller -> onConnected(controller) }
                     .onFailure { controllerFuture = null }
             },
             mainExecutor,
@@ -216,19 +228,7 @@ class MediaControllerPlayerController internal constructor(
             }
 
             player.setMediaItems(mediaItems, resolvedStart, 0L)
-            if (shuffle) {
-                val wasShuffled = player.shuffleModeEnabled
-                player.shuffleModeEnabled = true
-                if (wasShuffled) {
-                    sendCustomCommandIfController(
-                        player,
-                        PlaybackEngine.ACTION_RESHUFFLE,
-                        Bundle().apply { putInt(PlaybackEngine.EXTRA_START_INDEX, resolvedStart) },
-                    )
-                }
-            } else {
-                player.shuffleModeEnabled = false
-            }
+            player.shuffleModeEnabled = shuffle
             player.prepare()
             player.play()
         }
@@ -336,7 +336,7 @@ class MediaControllerPlayerController internal constructor(
             if (!player.shuffleModeEnabled) {
                 player.moveMediaItem(fromIndex, toIndex)
             } else {
-                sendCustomCommandIfController(
+                connector.sendCustomCommand(
                     player,
                     PlaybackEngine.ACTION_MOVE_PLAY_ORDER,
                     Bundle().apply {
@@ -356,14 +356,28 @@ class MediaControllerPlayerController internal constructor(
     }
 
     private fun ensureConnected() {
-        connector.connectAsync { player ->
-            activePlayer = player
-            player.addListener(playerListener)
-            while (pendingActions.isNotEmpty()) {
-                pendingActions.removeFirst().invoke(player)
-            }
-            syncFromPlayer(player)
-        }
+        connector.connectAsync(
+            onConnected = { player ->
+                activePlayer = player
+                player.addListener(playerListener)
+                while (pendingActions.isNotEmpty()) {
+                    pendingActions.removeFirst().invoke(player)
+                }
+                syncFromPlayer(player)
+            },
+            onDisconnected = ::onDisconnected,
+        )
+    }
+
+    /** The session is gone and its queue with it: drop the dead player so the next command reconnects. */
+    private fun onDisconnected() {
+        activePlayer?.removeListener(playerListener)
+        activePlayer = null
+        positionPollingJob?.cancel()
+        positionPollingJob = null
+        currentPlayOrder = emptyList()
+        _queue.value = emptyList()
+        _playbackState.value = PlaybackState()
     }
 
     private fun withController(action: (Player) -> Unit) {
@@ -376,14 +390,6 @@ class MediaControllerPlayerController internal constructor(
                 ensureConnected()
             }
         }
-    }
-
-    private fun sendCustomCommandIfController(
-        player: Player,
-        action: String,
-        args: Bundle,
-    ) {
-        connector.sendCustomCommand(player, action, args)
     }
 
     private fun syncFromPlayer(player: Player) {

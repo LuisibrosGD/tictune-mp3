@@ -20,15 +20,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PlaybackEngineTest {
 
     private class RecordingGateway : AudioFocusGateway {
+        var abandonCount = 0
+
         override fun requestFocus(listener: (Int) -> Unit): Int = AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        override fun abandonFocus() = Unit
+
+        override fun abandonFocus() {
+            abandonCount++
+        }
     }
 
     private class RecordingNoticeReporter : PlaybackNoticeReporter {
@@ -89,9 +96,10 @@ class PlaybackEngineTest {
     fun `handlePlayerError stops cleanly when every track in queue fails`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val noticeReporter = RecordingNoticeReporter()
+        val gateway = RecordingGateway()
         val engine = PlaybackEngine(
             context = context,
-            audioFocusGateway = RecordingGateway(),
+            audioFocusGateway = gateway,
             settingsRepository = FakeSettingsRepository(),
             noticeReporter = noticeReporter,
             mainDispatcher = Dispatchers.Unconfined,
@@ -116,6 +124,20 @@ class PlaybackEngineTest {
         assertTrue(player.stopCalled)
         assertFalse(engine.isPlaying.value)
         assertEquals(listOf<String?>("Mala 1", "Mala 2"), noticeReporter.notices)
+        assertEquals(1, gateway.abandonCount)
+        assertFalse(engine.audioFocusController.hasFocus)
+    }
+
+    @Test
+    fun `a new skipped track notice replaces the previous toast`() {
+        val reporter = ToastPlaybackNoticeReporter(ApplicationProvider.getApplicationContext())
+
+        reporter.showTrackSkippedNotice("Mala 1")
+        val first = ShadowToast.getLatestToast()
+        reporter.showTrackSkippedNotice("Mala 2")
+
+        assertTrue(Shadows.shadowOf(first).isCancelled)
+        assertEquals("No se pudo reproducir «Mala 2»; se saltó", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
