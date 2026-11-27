@@ -27,7 +27,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -425,16 +424,6 @@ class MediaControllerPlayerController internal constructor(
                     _playbackState.update { it.copy(positionMs = pos) }
                 }
             }
-        }
-    }
-
-    internal fun release() {
-        positionPollingJob?.cancel()
-        positionPollingJob = null
-        activePlayer?.removeListener(playerListener)
-        activePlayer = null
-        if (externalScope == null) {
-            scope.cancel()
         }
     }
 

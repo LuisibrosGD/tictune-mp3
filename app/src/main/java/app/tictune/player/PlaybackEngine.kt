@@ -106,7 +106,6 @@ class PlaybackEngine internal constructor(
 
     private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
-    private var currentShuffleOrder: TicTuneShuffleOrder = TicTuneShuffleOrder.create(0, random = random)
     private var consecutiveErrors: Int = 0
 
     fun acquireSession(contextForActivity: Context): MediaSession {
@@ -147,8 +146,6 @@ class PlaybackEngine internal constructor(
         consecutiveErrors = 0
         _isPlaying.value = false
     }
-
-    internal fun createExoPlayerForTest(): ExoPlayer = createExoPlayer()
 
     private fun createExoPlayer(): ExoPlayer {
         val audioAttributes = AudioAttributes.Builder()
@@ -261,8 +258,20 @@ class PlaybackEngine internal constructor(
     private fun applyFreshShuffleOrder(player: ExoPlayer, startTimelineIndex: Int) {
         val count = player.mediaItemCount
         val resolvedStart = if (startTimelineIndex in 0 until count) startTimelineIndex else C.INDEX_UNSET
-        currentShuffleOrder = TicTuneShuffleOrder.create(count, resolvedStart, random)
-        player.setShuffleOrder(currentShuffleOrder)
+        player.setShuffleOrder(TicTuneShuffleOrder.create(count, resolvedStart, random))
+    }
+
+    /**
+     * Reorders the order the player holds right now: ExoPlayer replaces it with a clone on every
+     * playlist change, so a copy kept here would go stale.
+     */
+    private fun moveInShuffledPlayOrder(player: ExoPlayer, fromPlayIndex: Int, toPlayIndex: Int) {
+        val current = player.shuffleOrder as? TicTuneShuffleOrder
+            ?: TicTuneShuffleOrder(
+                QueueOrder.buildPlayOrder(player.currentTimeline, true).toIntArray(),
+                random,
+            )
+        player.setShuffleOrder(current.moveInPlayOrder(fromPlayIndex, toPlayIndex))
     }
 
     private inner class FocusAndShuffleForwardingPlayer(
@@ -329,30 +338,26 @@ class PlaybackEngine internal constructor(
                 applyFreshShuffleOrder(exo, startIdx)
             }
         }
-
-        override fun clearMediaItems() {
-            currentShuffleOrder = TicTuneShuffleOrder.create(0, random = random)
-            super.clearMediaItems()
-        }
     }
 
     private inner class SessionCallback(
         private val exo: ExoPlayer,
     ) : MediaSession.Callback {
 
-        override fun onConnect(
+        override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
-        ): MediaSession.ConnectionResult {
-            val baseResult = super.onConnect(session, controller)
-            val sessionCommands = baseResult.availableSessionCommands.buildUpon()
-                .add(SessionCommand(ACTION_RESHUFFLE, Bundle.EMPTY))
-                .add(SessionCommand(ACTION_MOVE_PLAY_ORDER, Bundle.EMPTY))
-                .build()
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailableSessionCommands(sessionCommands)
-                .setAvailablePlayerCommands(baseResult.availablePlayerCommands)
-                .build()
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            if (controller.isTrusted) {
+                result.setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                        .add(SessionCommand(ACTION_RESHUFFLE, Bundle.EMPTY))
+                        .add(SessionCommand(ACTION_MOVE_PLAY_ORDER, Bundle.EMPTY))
+                        .build(),
+                )
+            }
+            return Futures.immediateFuture(result.build())
         }
 
         override fun onAddMediaItems(
@@ -381,9 +386,8 @@ class PlaybackEngine internal constructor(
                 ACTION_MOVE_PLAY_ORDER -> {
                     val fromPlayIndex = args.getInt(EXTRA_FROM_INDEX, -1)
                     val toPlayIndex = args.getInt(EXTRA_TO_INDEX, -1)
-                    if (exo.shuffleModeEnabled && fromPlayIndex >= 0 && toPlayIndex >= 0) {
-                        currentShuffleOrder = currentShuffleOrder.moveInPlayOrder(fromPlayIndex, toPlayIndex)
-                        exo.setShuffleOrder(currentShuffleOrder)
+                    if (exo.shuffleModeEnabled) {
+                        moveInShuffledPlayOrder(exo, fromPlayIndex, toPlayIndex)
                     }
                     Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
