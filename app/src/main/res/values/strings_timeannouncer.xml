@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Textos de la pantalla de depuración de «Decir la hora» (solo build debug). -->
+    <string name="announcer_debug_title">Decir la hora (debug)</string>
+    <string name="announcer_debug_hint">Deja sonar música para probar los anuncios.</string>
+    <string name="announcer_debug_random_all">Aleatorio todo</string>
+    <string name="announcer_debug_request_permission">Dar permiso de música</string>
+</resources>
