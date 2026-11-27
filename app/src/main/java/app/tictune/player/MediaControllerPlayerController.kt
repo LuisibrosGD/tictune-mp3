@@ -235,15 +235,7 @@ class MediaControllerPlayerController internal constructor(
     }
 
     override fun play() {
-        withController { player ->
-            if (player.mediaItemCount == 0) return@withController
-            if (player.playbackState == Player.STATE_IDLE) {
-                player.prepare()
-            } else if (player.playbackState == Player.STATE_ENDED) {
-                player.seekTo(0, 0L)
-            }
-            player.play()
-        }
+        withController(::startPlayback)
     }
 
     override fun pause() {
@@ -254,16 +246,12 @@ class MediaControllerPlayerController internal constructor(
 
     override fun togglePlayPause() {
         withController { player ->
-            if (player.isPlaying || player.playWhenReady) {
+            // playWhenReady stays true after the queue ends or errors stop it, with nothing playing.
+            val stopped = player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
+            if (player.playWhenReady && !stopped) {
                 player.pause()
             } else {
-                if (player.mediaItemCount == 0) return@withController
-                if (player.playbackState == Player.STATE_IDLE) {
-                    player.prepare()
-                } else if (player.playbackState == Player.STATE_ENDED) {
-                    player.seekTo(0, 0L)
-                }
-                player.play()
+                startPlayback(player)
             }
         }
     }
@@ -378,6 +366,18 @@ class MediaControllerPlayerController internal constructor(
         currentPlayOrder = emptyList()
         _queue.value = emptyList()
         _playbackState.value = PlaybackState()
+    }
+
+    /** Starts or resumes; an ended queue starts over from the head of the play order. */
+    private fun startPlayback(player: Player) {
+        if (player.mediaItemCount == 0) return
+        if (player.playbackState == Player.STATE_IDLE) {
+            player.prepare()
+        } else if (player.playbackState == Player.STATE_ENDED) {
+            val head = player.currentTimeline.getFirstWindowIndex(player.shuffleModeEnabled)
+            player.seekTo(head, 0L)
+        }
+        player.play()
     }
 
     private fun withController(action: (Player) -> Unit) {

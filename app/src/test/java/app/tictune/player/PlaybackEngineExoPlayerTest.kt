@@ -98,6 +98,16 @@ class PlaybackEngineExoPlayerTest {
     }
 
     @Test
+    fun `the playback status source follows play and pause`() {
+        controller.playSongs(songs)
+        awaitUntil("status playing") { engine.isPlaying.value }
+
+        controller.pause()
+
+        awaitUntil("status paused") { !engine.isPlaying.value }
+    }
+
+    @Test
     fun `removing and then moving a queue entry with shuffle on keeps the play order`() {
         controller.playSongs(songs, shuffle = true)
         awaitUntil("shuffled queue") {

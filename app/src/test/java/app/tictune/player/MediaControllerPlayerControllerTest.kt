@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -268,6 +269,71 @@ class MediaControllerPlayerControllerTest {
         assertEquals(1_200L, controller.playbackState.value.positionMs)
     }
 
+    @Test
+    fun `one togglePlayPause at the end of the queue restarts from the head of the play order`() =
+        assertRestartsFromQueueHead { togglePlayPause() }
+
+    @Test
+    fun `play at the end of the queue restarts from the head of the play order`() =
+        assertRestartsFromQueueHead { play() }
+
+    @Test
+    fun `one togglePlayPause retries after playback stopped on errors`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val fakePlayer = FakeQueuePlayer()
+        val controller = MediaControllerPlayerController(
+            connector = FakeConnector(fakePlayer),
+            mainDispatcher = dispatcher,
+            random = Random(1),
+            positionPollIntervalMs = 250L,
+            externalScope = backgroundScope,
+        )
+        controller.playSongs(listOf(song(1), song(2)))
+        runCurrent()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        fakePlayer.stopAfterErrors()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(controller.playbackState.value.isPlaying)
+
+        controller.togglePlayPause()
+        runCurrent()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(controller.playbackState.value.isPlaying)
+    }
+
+    private fun assertRestartsFromQueueHead(command: MediaControllerPlayerController.() -> Unit) = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val fakePlayer = FakeQueuePlayer()
+        val controller = MediaControllerPlayerController(
+            connector = FakeConnector(fakePlayer),
+            mainDispatcher = dispatcher,
+            random = Random(7),
+            positionPollIntervalMs = 250L,
+            externalScope = backgroundScope,
+        )
+        val songs = listOf(song(10), song(20), song(30), song(40))
+        controller.playSongs(songs, shuffle = true)
+        runCurrent()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val head = controller.queue.value.first().song.id
+        assertNotEquals("the head must differ from timeline index 0", 10L, head)
+
+        fakePlayer.finishQueue()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(3, controller.playbackState.value.currentIndex)
+        assertFalse(controller.playbackState.value.isPlaying)
+
+        controller.command()
+        runCurrent()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(controller.playbackState.value.isPlaying)
+        assertEquals(0, controller.playbackState.value.currentIndex)
+        assertEquals(head, controller.playbackState.value.currentSong?.id)
+    }
+
     private class FakeQueuePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         private val items = mutableListOf<MediaItem>()
         private var currentIndex = 0
@@ -280,6 +346,19 @@ class MediaControllerPlayerControllerTest {
 
         fun moveShuffledPlayOrder(fromPlayIndex: Int, toPlayIndex: Int) {
             shuffleOrder = shuffleOrder.moveInPlayOrder(fromPlayIndex, toPlayIndex)
+            invalidateState()
+        }
+
+        /** What the engine leaves when every track fails: stopped, still "play when ready". */
+        fun stopAfterErrors() {
+            playbackStateVal = STATE_IDLE
+            invalidateState()
+        }
+
+        /** What ExoPlayer reports after the last track with repeat off: ended, still "play when ready". */
+        fun finishQueue() {
+            currentIndex = if (shuffleEnabled) shuffleOrder.lastIndex else items.lastIndex
+            playbackStateVal = STATE_ENDED
             invalidateState()
         }
 
@@ -353,7 +432,7 @@ class MediaControllerPlayerControllerTest {
 
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
             playWhenReadyFlag = playWhenReady
-            if (playWhenReady && items.isNotEmpty()) {
+            if (playWhenReady && items.isNotEmpty() && playbackStateVal != STATE_ENDED) {
                 playbackStateVal = STATE_READY
             }
             invalidateState()
@@ -376,6 +455,9 @@ class MediaControllerPlayerControllerTest {
                 currentIndex = mediaItemIndex
             }
             this.positionMs = positionMs.coerceAtLeast(0L)
+            if (playbackStateVal == STATE_ENDED) {
+                playbackStateVal = STATE_READY
+            }
             invalidateState()
             return Futures.immediateVoidFuture()
         }
