@@ -8,10 +8,12 @@ import android.os.Looper
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.tictune.core.fake.FakeSettingsRepository
+import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.time.Duration
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -77,6 +79,7 @@ class PlaybackEngineExoPlayerTest {
         )
         val uri = Uri.fromFile(silentWav()).toString()
         songs = (1L..5L).map { id -> testSong(id, uri) }
+        keepCurrentTrack()
     }
 
     @After
@@ -133,6 +136,8 @@ class PlaybackEngineExoPlayerTest {
     fun `session previous restarts the song above 3s and goes back at or below it`() {
         controller.playSongs(songs, startIndex = 2)
         awaitUntil("playing") { controller.playbackState.value.isPlaying }
+        controller.pause()
+        awaitUntil("paused") { !session.player.playWhenReady }
 
         controller.seekTo(10_000L)
         awaitUntil("seeked") { session.player.currentPosition >= 10_000L }
@@ -179,11 +184,18 @@ class PlaybackEngineExoPlayerTest {
             controller.queue.value.isEmpty() && controller.playbackState.value.currentSong == null
         }
 
+        keepCurrentTrack()
         controller.playSongs(songs, startIndex = 1)
         awaitUntil("playing on the new session") {
             controller.playbackState.value.isPlaying && controller.playbackState.value.currentIndex == 1
         }
     }
+
+    /**
+     * Robolectric's audio output consumes a track at machine speed, so a playing track ends within
+     * milliseconds; repeating it keeps the current index still.
+     */
+    private fun keepCurrentTrack() = controller.setRepeatMode(RepeatMode.ONE)
 
     private fun disconnectHeadphones() {
         context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
@@ -191,7 +203,11 @@ class PlaybackEngineExoPlayerTest {
 
     private fun queueIds(): List<Long> = controller.queue.value.map { it.song.id }
 
-    private fun idle() = Shadows.shadowOf(Looper.getMainLooper()).idle()
+    /**
+     * Runs the main looper and moves Robolectric's clock forward: ExoPlayer schedules its work with
+     * delays, which never fire on a frozen clock.
+     */
+    private fun idle() = Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
 
     /** Lets the playback thread and the main looper deliver whatever is already pending. */
     private fun settle() = repeat(30) {
@@ -224,7 +240,7 @@ class PlaybackEngineExoPlayerTest {
         folder = "Music/",
     )
 
-    /** 60 s of 8 kHz mono PCM silence: long enough that no test sees the track end. */
+    /** 60 s of 8 kHz mono PCM silence, so there is room to seek past the 3 s threshold. */
     private fun silentWav(): File {
         val dataSize = 8_000 * 2 * 60
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
