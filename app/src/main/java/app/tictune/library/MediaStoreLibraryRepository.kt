@@ -9,6 +9,7 @@ import app.tictune.core.model.ScanState
 import app.tictune.core.model.SearchResults
 import app.tictune.core.model.Song
 import app.tictune.core.model.SongSort
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +30,7 @@ class MediaStoreLibraryRepository @Inject constructor(
 
     private val scanStateFlow = MutableStateFlow(ScanState.IDLE)
     override val scanState: StateFlow<ScanState> = scanStateFlow.asStateFlow()
+    private val activeRescans = AtomicInteger(0)
 
     private val excludedFolders: Flow<Set<String>> =
         settingsRepository.settings.map { it.excludedFolders }.distinctUntilChanged()
@@ -54,15 +56,16 @@ class MediaStoreLibraryRepository @Inject constructor(
     override fun observeAlbumSongs(albumId: Long): Flow<List<Song>> =
         visibleTracks()
             .map { tracks ->
-                tracks.map { it.song }
-                    .filter { it.albumId == albumId }
+                tracks.filter { it.song.albumId == albumId }
                     .sortedWith(
-                        compareBy<Song>(
-                            { it.trackNumber ?: Int.MAX_VALUE },
-                            { it.title.searchKey() },
-                            { it.title },
+                        compareBy<LibraryTrack>(
+                            { it.discNumber ?: 1 },
+                            { it.song.trackNumber ?: Int.MAX_VALUE },
+                            { it.song.title.searchKey() },
+                            { it.song.title },
                         ),
                     )
+                    .map { it.song }
             }
             .flowOn(ioDispatcher)
 
@@ -127,11 +130,14 @@ class MediaStoreLibraryRepository @Inject constructor(
     }
 
     override suspend fun rescan() {
+        activeRescans.incrementAndGet()
         scanStateFlow.value = ScanState.SCANNING
         try {
             dataSource.rescan()
         } finally {
-            scanStateFlow.value = ScanState.IDLE
+            if (activeRescans.decrementAndGet() == 0) {
+                scanStateFlow.value = ScanState.IDLE
+            }
         }
     }
 

@@ -32,9 +32,36 @@ class MediaStoreMapperTest {
         assertEquals("content://media/external/audio/media/42", song.uri)
         assertEquals("content://media/external/audio/albumart/101", song.artworkUri)
         assertEquals(3, song.trackNumber)
+        assertNull(track.discNumber)
         assertEquals(1_700_000_000L, song.dateAddedEpochSec)
         assertEquals("Music/Rock/", song.folder)
         assertEquals(2019, track.year)
+    }
+
+    @Test
+    fun `separa disco y pista del numero TRACK de MediaStore`() {
+        val tracks = read(
+            songRow(id = 1, track = 1003),
+            songRow(id = 2, track = 2001),
+            songRow(id = 3, track = 7),
+            songRow(id = 4, track = null),
+            songRow(id = 5, track = 1000),
+        )
+
+        assertEquals(3, tracks[0].song.trackNumber)
+        assertEquals(1, tracks[0].discNumber)
+
+        assertEquals(1, tracks[1].song.trackNumber)
+        assertEquals(2, tracks[1].discNumber)
+
+        assertEquals(7, tracks[2].song.trackNumber)
+        assertNull(tracks[2].discNumber)
+
+        assertNull(tracks[3].song.trackNumber)
+        assertNull(tracks[3].discNumber)
+
+        assertNull(tracks[4].song.trackNumber)
+        assertEquals(1, tracks[4].discNumber)
     }
 
     @Test

@@ -84,6 +84,75 @@ class MediaStoreLibraryRepositoryTest {
     }
 
     @Test
+    fun `observeAlbumSongs ordena por disco, pista y titulo`() = runTest {
+        val discTracks = listOf(
+            track(
+                id = 1,
+                title = "Disco dos, pista uno",
+                artist = "Banda",
+                artistId = 1,
+                album = "Doble",
+                albumId = 200,
+                folder = "Music/Doble/",
+                trackNumber = 1,
+                dateAdded = 0,
+                year = 2020,
+                discNumber = 2,
+            ),
+            track(
+                id = 2,
+                title = "Disco uno, pista dos",
+                artist = "Banda",
+                artistId = 1,
+                album = "Doble",
+                albumId = 200,
+                folder = "Music/Doble/",
+                trackNumber = 2,
+                dateAdded = 0,
+                year = 2020,
+                discNumber = 1,
+            ),
+            track(
+                id = 3,
+                title = "Disco uno, pista uno",
+                artist = "Banda",
+                artistId = 1,
+                album = "Doble",
+                albumId = 200,
+                folder = "Music/Doble/",
+                trackNumber = 1,
+                dateAdded = 0,
+                year = 2020,
+                discNumber = 1,
+            ),
+            track(
+                id = 4,
+                title = "Sin disco, pista cinco",
+                artist = "Banda",
+                artistId = 1,
+                album = "Doble",
+                albumId = 200,
+                folder = "Music/Doble/",
+                trackNumber = 5,
+                dateAdded = 0,
+                year = 2020,
+                discNumber = null,
+            ),
+        )
+        val (repository, _, _) = createRepository(tracks = discTracks)
+
+        assertEquals(
+            listOf(
+                "Disco uno, pista uno",
+                "Disco uno, pista dos",
+                "Sin disco, pista cinco",
+                "Disco dos, pista uno",
+            ),
+            repository.observeAlbumSongs(200).first().map { it.title },
+        )
+    }
+
+    @Test
     fun `observeArtists agrupa y ordena por nombre`() = runTest {
         val (repository, _, _) = createRepository()
 
@@ -194,26 +263,47 @@ class MediaStoreLibraryRepositoryTest {
     @Test
     fun `rescan publica SCANNING mientras dura y vuelve a IDLE`() = runTest {
         val (repository, dataSource, _) = createRepository()
-        val gate = CompletableDeferred<Unit>()
-        dataSource.rescanGate = gate
 
         assertEquals(ScanState.IDLE, repository.scanState.value)
         val job = launch { repository.rescan() }
         runCurrent()
 
         assertEquals(ScanState.SCANNING, repository.scanState.value)
+        assertEquals(1, dataSource.rescanGates.size)
 
-        gate.complete(Unit)
+        dataSource.rescanGates.single().complete(Unit)
         job.join()
 
         assertEquals(ScanState.IDLE, repository.scanState.value)
         assertEquals(1, dataSource.rescanCalls)
     }
 
+    @Test
+    fun `dos rescans simultaneos mantienen SCANNING hasta que terminan los dos`() = runTest {
+        val (repository, dataSource, _) = createRepository()
+
+        val first = launch { repository.rescan() }
+        val second = launch { repository.rescan() }
+        runCurrent()
+
+        assertEquals(2, dataSource.rescanGates.size)
+        assertEquals(ScanState.SCANNING, repository.scanState.value)
+
+        dataSource.rescanGates[0].complete(Unit)
+        runCurrent()
+        assertFalse(first.isActive)
+        assertEquals(ScanState.SCANNING, repository.scanState.value)
+
+        dataSource.rescanGates[1].complete(Unit)
+        second.join()
+        assertEquals(ScanState.IDLE, repository.scanState.value)
+    }
+
     private fun TestScope.createRepository(
         excluded: Set<String> = emptySet(),
+        tracks: List<LibraryTrack> = defaultTracks,
     ): Triple<MediaStoreLibraryRepository, FakeLibraryDataSource, FakeSettingsRepository> {
-        val dataSource = FakeLibraryDataSource(defaultTracks)
+        val dataSource = FakeLibraryDataSource(tracks)
         val settings = FakeSettingsRepository(AppSettings(excludedFolders = excluded))
         val repository = MediaStoreLibraryRepository(
             dataSource = dataSource,
@@ -226,7 +316,7 @@ class MediaStoreLibraryRepositoryTest {
     private class FakeLibraryDataSource(initial: List<LibraryTrack>) : LibraryDataSource {
         val tracks = MutableStateFlow(initial)
         var rescanCalls = 0
-        var rescanGate: CompletableDeferred<Unit>? = null
+        val rescanGates = mutableListOf<CompletableDeferred<Unit>>()
 
         override fun observeTracks(): Flow<List<LibraryTrack>> = tracks
 
@@ -234,7 +324,9 @@ class MediaStoreLibraryRepositoryTest {
 
         override suspend fun rescan() {
             rescanCalls++
-            rescanGate?.await()
+            val gate = CompletableDeferred<Unit>()
+            rescanGates += gate
+            gate.await()
         }
     }
 }
@@ -301,6 +393,7 @@ private fun track(
     trackNumber: Int?,
     dateAdded: Long,
     year: Int?,
+    discNumber: Int? = null,
 ): LibraryTrack = LibraryTrack(
     song = Song(
         id = id,
@@ -317,4 +410,5 @@ private fun track(
         folder = folder,
     ),
     year = year,
+    discNumber = discNumber,
 )

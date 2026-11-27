@@ -11,6 +11,7 @@ internal object MediaStoreMapper {
     const val UNKNOWN_ARTIST = "Artista desconocido"
     const val UNKNOWN_ALBUM = "Álbum desconocido"
     const val UNTITLED = "Sin título"
+    private const val TRACKS_PER_DISC = 1000
 
     val selection: String =
         "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= $MIN_DURATION_MS"
@@ -47,7 +48,9 @@ internal object MediaStoreMapper {
 
         val albumId = cursor.longOrNull(MediaStore.Audio.Media.ALBUM_ID) ?: 0L
         val artistId = cursor.longOrNull(MediaStore.Audio.Media.ARTIST_ID) ?: 0L
-        val trackNumber = cursor.intOrNull(MediaStore.Audio.Media.TRACK)?.takeIf { it > 0 }
+        val rawTrack = cursor.intOrNull(MediaStore.Audio.Media.TRACK)?.takeIf { it > 0 }
+        val discNumber = rawTrack?.div(TRACKS_PER_DISC)?.takeIf { it > 0 }
+        val trackNumber = rawTrack?.rem(TRACKS_PER_DISC)?.takeIf { it > 0 }
 
         return LibraryTrack(
             song = Song(
@@ -70,6 +73,7 @@ internal object MediaStoreMapper {
                 folder = folder(cursor, storageRoot),
             ),
             year = cursor.intOrNull(MediaStore.Audio.Media.YEAR)?.takeIf { it > 0 },
+            discNumber = discNumber,
         )
     }
 

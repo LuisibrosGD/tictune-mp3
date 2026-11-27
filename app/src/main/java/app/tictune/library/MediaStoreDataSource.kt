@@ -12,18 +12,26 @@ import android.provider.MediaStore
 import app.tictune.core.di.IoDispatcher
 import app.tictune.core.permissions.AudioPermission
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,6 +45,8 @@ class MediaStoreDataSource @Inject constructor(
     private val storageRoot: String by lazy {
         Environment.getExternalStorageDirectory().absolutePath
     }
+
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -55,11 +65,16 @@ class MediaStoreDataSource @Inject constructor(
         awaitClose { context.contentResolver.unregisterContentObserver(observer) }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeTracks(): Flow<List<LibraryTrack>> =
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    private val tracks: Flow<List<LibraryTrack>> =
         merge(contentChanges, refreshes)
+            .debounce(REFRESH_DEBOUNCE_MS)
+            .conflate()
             .mapLatest { queryTracks() }
             .flowOn(ioDispatcher)
+            .shareIn(scope, SharingStarted.WhileSubscribed(SUBSCRIBE_TIMEOUT_MS), replay = 1)
+
+    override fun observeTracks(): Flow<List<LibraryTrack>> = tracks
 
     override suspend fun queryTracks(): List<LibraryTrack> {
         if (!AudioPermission.isGranted(context)) return emptyList()
@@ -80,6 +95,7 @@ class MediaStoreDataSource @Inject constructor(
     }
 
     override suspend fun rescan() {
+        refreshes.emit(Unit)
         scanMusicFolder()
         refreshes.emit(Unit)
     }
@@ -89,7 +105,7 @@ class MediaStoreDataSource @Inject constructor(
             @Suppress("DEPRECATION")
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
                 .walkTopDown()
-                .filter { it.isFile }
+                .filter { it.isFile && it.extension.lowercase(Locale.ROOT) in AUDIO_EXTENSIONS }
                 .map { it.absolutePath }
                 .toList()
         }
@@ -108,5 +124,23 @@ class MediaStoreDataSource @Inject constructor(
 
     private companion object {
         const val SCAN_TIMEOUT_MS = 30_000L
+        const val REFRESH_DEBOUNCE_MS = 300L
+        const val SUBSCRIBE_TIMEOUT_MS = 5_000L
+        val AUDIO_EXTENSIONS = setOf(
+            "mp3",
+            "m4a",
+            "aac",
+            "flac",
+            "ogg",
+            "opus",
+            "wav",
+            "wma",
+            "amr",
+            "3gp",
+            "mka",
+            "mid",
+            "midi",
+            "mp4",
+        )
     }
 }
