@@ -7,7 +7,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 0: preparación | Plancito | Hecha | repo, entorno, modelos, Figma MCP y skills verificados por los 4 agentes |
 | Fase 1: SPEC + PLAN | Claude | Hecha | [PR #1](https://github.com/LuisibrosGD/tictune-mp3/pull/1), [PR #2](https://github.com/LuisibrosGD/tictune-mp3/pull/2) (sin coautores) |
 | Fase 2: Figma | Command Code | En revisión del dueño | Auditoría aprobada en la ronda 2 (2026-11-26). Ids y notas para T5 abajo, en "Figma · ids para T1 y T5" |
-| T1 Base | Qoder | CAMBIOS (ronda 1 de 2) | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5). Auditoría del 2026-11-26: 4 cambios que bloquean (comentarios de contrato, quitar el cambio a `docs/`, barra de estado según el tema, datos de ejemplo en 2 fakes). Desvíos aceptados abajo, en "T1 · desvíos aceptados" |
+| T1 Base | Qoder | Hecha | [PR #5](https://github.com/LuisibrosGD/tictune-mp3/pull/5), mergeado el 2026-11-26. Aprobado en la ronda 2: los 4 bloqueantes y los menores pedidos, resueltos. `core/model`, `core/contract` y `core/fake` quedan congelados. Desvíos y pendientes abajo, en "T1 · desvíos aceptados" y "T1 · pendientes para T5 y Fase 4" |
 | T2 Player | Qoder | Pendiente | |
 | T3 TimeAnnouncer | Qoder | Pendiente | |
 | T4 Biblioteca + playlists | Command Code | Pendiente | |
@@ -121,6 +121,27 @@ Aceptados por el Auditor en la ronda 1 del PR #5. Nadie sube estas versiones por
 No son desvíos:
 - El test de DataStore con Robolectric: lo permite PLAN T1 paso 5.
 - Los hex de Menta e Índigo: coinciden los 186 valores con la página Paletas.
+
+## T1 · pendientes para T5 y Fase 4
+
+No bloquearon el merge del PR #5. Las rutas son de `app/src/main/`.
+
+**T5**
+1. **Doble reescaneo** (`PermissionsRoute`): al conceder el permiso, `rescan()` corre en el callback y otra vez en `ON_RESUME`. Debe correr una sola vez.
+2. **Estado denegado de P1** (frame `26:13`):
+   - "Intentar de nuevo" solo aparece si `shouldShowRequestPermissionRationale` lo permite;
+   - el botón Permitir no se muestra.
+3. **CA-1.6:** `startDestination` se calcula una vez y `NavController` restaura la pila. Hay que comprobar el permiso en `ON_RESUME` desde el shell.
+4. **Arranque sin destellos** (`MainActivity`, `res/values*/themes.xml`):
+   - mientras DataStore no emite, se pintan Cobre y el modo Sistema, también en las barras;
+   - `windowBackground` es blanco o negro en vez de `surface` de Cobre (`#FFF8F4` y `#1A120C`);
+   - el primer `enableEdgeToEdge` llega después de la primera composición, así que conviene llamarlo también antes de `setContent`.
+
+   `MainActivity` y `themes.xml` son de T1: si T5 los toca, debe declararlo en su PR.
+5. **Roles fuera del Figma:** `surfaceDim`, `surfaceBright` y los `*Fixed` quedan con los valores de base de M3. No usarlos, o derivarlos de la paleta.
+
+**Fase 4**
+- Revisar `android.disallowKotlinSourceSets=false` (ver "T1 · desvíos aceptados").
 
 ## Decisiones del dueño
 
