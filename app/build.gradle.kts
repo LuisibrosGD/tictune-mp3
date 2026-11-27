@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,6 +7,34 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// Firma del release (docs/RELEASE.md). El keystore y sus contraseñas viven fuera del repo.
+val keystorePropertiesFile: File = rootProject.file(
+    providers.gradleProperty("TICTUNE_KEYSTORE_PROPERTIES")
+        .orElse(providers.environmentVariable("TICTUNE_KEYSTORE_PROPERTIES"))
+        .orNull
+        ?.takeIf { it.isNotBlank() }
+        ?: "${System.getProperty("user.home")}/.tictune/keystore.properties",
+)
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.isFile) {
+        keystorePropertiesFile.reader().use { load(it) }
+    }
+}
+// Una ruta relativa en storeFile parte de la carpeta de keystore.properties.
+val releaseStoreFile: File? = keystoreProperties.getProperty("storeFile")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { keystorePropertiesFile.parentFile.resolve(it) }
+val missingSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+// null cuando se puede firmar; si no, el motivo que se muestra en el aviso.
+val unsignedReleaseReason: String? = when {
+    !keystorePropertiesFile.isFile -> "no existe $keystorePropertiesFile"
+    missingSigningKeys.isNotEmpty() ->
+        "faltan ${missingSigningKeys.joinToString()} en $keystorePropertiesFile"
+    releaseStoreFile?.isFile != true -> "no existe el keystore $releaseStoreFile"
+    else -> null
 }
 
 android {
@@ -20,9 +49,22 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (unsignedReleaseReason == null) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -61,6 +103,13 @@ kotlin {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+unsignedReleaseReason?.let { reason ->
+    tasks.matching { it.name == "assembleRelease" }.configureEach {
+        val warning = "TicTune: el APK release queda SIN FIRMAR ($reason). Ver docs/RELEASE.md."
+        doLast { logger.warn(warning) }
+    }
 }
 
 dependencies {
