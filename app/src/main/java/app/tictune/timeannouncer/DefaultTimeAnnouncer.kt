@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
 /**
  * Implementación real del contrato. `PlaybackService` (T2) llama `start()` en `onCreate` y
  * `stop()` en `onDestroy` (CA-R.7). Todo el trabajo vive en el scope del servicio: `stop()` lo
- * cancela y libera el TTS; `start()` vuelve a crear ambos.
+ * cancela y libera el TTS; `start()` vuelve a crear ambos. Mientras no haya voz, cada vuelta de
+ * la app al frente la comprueba otra vez ([TtsSpeaker.recheckVoice]).
  */
 @Singleton
 class DefaultTimeAnnouncer @Inject constructor(
@@ -35,6 +36,7 @@ class DefaultTimeAnnouncer @Inject constructor(
     private val engineFactory: TtsEngineFactory,
     private val focusGateway: SpeechFocusGateway,
     private val clock: Clock,
+    private val appForegroundSource: AppForegroundSource,
 ) : TimeAnnouncer {
 
     private val _status = MutableStateFlow(AnnouncerStatus())
@@ -87,6 +89,10 @@ class DefaultTimeAnnouncer @Inject constructor(
 
         created.speaker.initialize()
         created.scheduler.start()
+        // La voz puede instalarse con la app ya abierta; el servicio no se vuelve a crear.
+        created.scope.launch {
+            appForegroundSource.returnsToForeground().collect { created.speaker.recheckVoice() }
+        }
     }
 
     override fun stop() {

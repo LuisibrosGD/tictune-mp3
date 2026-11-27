@@ -69,6 +69,22 @@ internal class TtsSpeaker(
     fun initialize() {
         if (initialized) return
         initialized = true
+        createEngine()
+    }
+
+    /**
+     * Sin voz con la que hablar, descarta el motor y crea otro: así se ven la voz o el motor que
+     * el usuario haya instalado o cambiado desde entonces. El estado no cambia hasta que el motor
+     * nuevo avisa, para que el aviso de "falta voz" no parpadee. Con voz, o mientras arranca el
+     * primer motor, no hace nada.
+     */
+    fun recheckVoice() {
+        if (_state.value != TtsState.NO_SPANISH_VOICE && _state.value != TtsState.ERROR) return
+        engine?.shutdown()
+        createEngine()
+    }
+
+    private fun createEngine() {
         var created: TtsEngine? = null
         // Sin motor instalado, `TextToSpeech` avisa dentro del constructor, antes de existir.
         var earlyStatus: Int? = null

@@ -2,7 +2,9 @@ package app.tictune.timeannouncer.di
 
 import android.content.Context
 import app.tictune.core.contract.TimeAnnouncer
+import app.tictune.timeannouncer.ActivityAppForegroundSource
 import app.tictune.timeannouncer.AndroidTtsEngine
+import app.tictune.timeannouncer.AppForegroundSource
 import app.tictune.timeannouncer.AudioManagerSpeechFocusGateway
 import app.tictune.timeannouncer.DefaultTimeAnnouncer
 import app.tictune.timeannouncer.SpeechFocusGateway
@@ -26,6 +28,10 @@ abstract class TimeAnnouncerModule {
     @Binds
     @Singleton
     abstract fun bindSpeechFocusGateway(implementation: AudioManagerSpeechFocusGateway): SpeechFocusGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindAppForegroundSource(implementation: ActivityAppForegroundSource): AppForegroundSource
 }
 
 @Module

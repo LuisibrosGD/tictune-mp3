@@ -17,7 +17,12 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -120,6 +125,60 @@ class DefaultTimeAnnouncerTest {
         engineFactory = TtsEngineFactory { onInitialized -> engine.also { it.onInitialized = onInitialized } },
         focusGateway = focus,
         clock = clock,
+        appForegroundSource = FakeForeground(),
+    )
+
+    /** Lo que hay instalado en el teléfono: cada motor nuevo lo mira al crearse. */
+    private class FakePhone(
+        var hasSpanishVoice: Boolean,
+        var initStatus: Int = TextToSpeech.SUCCESS,
+        private val voices: Set<Voice> = emptySet(),
+    ) : TtsEngineFactory {
+        val engines = mutableListOf<FakeEngine>()
+
+        /** Sin motor instalado, `TextToSpeech` avisa dentro del constructor. */
+        var reportsInsideConstructor = false
+
+        override fun create(onInitialized: (Int) -> Unit): TtsEngine {
+            val engine = if (hasSpanishVoice) {
+                FakeEngine(voices = voices)
+            } else {
+                FakeEngine(spanishLocales = emptySet())
+            }
+            engine.onInitialized = onInitialized
+            engines += engine
+            if (reportsInsideConstructor) onInitialized(initStatus)
+            return engine
+        }
+
+        /** El motor más reciente avisa de que ya arrancó. */
+        fun finishStarting() {
+            engines.last().onInitialized?.invoke(initStatus)
+        }
+    }
+
+    private class FakeForeground : AppForegroundSource {
+        private val events = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+        val observers: Int get() = events.subscriptionCount.value
+
+        override fun returnsToForeground(): Flow<Unit> = events
+
+        fun comeToFront() {
+            events.tryEmit(Unit)
+        }
+    }
+
+    private fun TestScope.phoneAnnouncer(
+        phone: FakePhone,
+        foreground: FakeForeground,
+        settings: FakeSettingsRepository = FakeSettingsRepository(),
+    ): DefaultTimeAnnouncer = DefaultTimeAnnouncer(
+        settingsRepository = settings,
+        playbackStatusSource = FakePlaybackStatusSource(),
+        engineFactory = phone,
+        focusGateway = FakeFocus(),
+        clock = TestClock(testScheduler, Instant.parse("2026-11-27T15:30:00Z")),
+        appForegroundSource = foreground,
     )
 
     @Test
@@ -341,5 +400,168 @@ class DefaultTimeAnnouncerTest {
         runCurrent()
 
         assertEquals(afterStart, engine.languageCalls)
+    }
+
+    @Test
+    fun `sin voz, volver al frente sin haberla instalado sigue igual`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = false)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+        phone.finishStarting()
+        val seen = mutableListOf<TtsState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            subject.status.collect { seen += it.ttsState }
+        }
+
+        foreground.comeToFront()
+
+        // Mientras el motor nuevo arranca, P11 no debe quitar el aviso ni un instante.
+        assertEquals(2, phone.engines.size)
+        assertEquals(TtsState.NO_SPANISH_VOICE, subject.status.value.ttsState)
+
+        phone.finishStarting()
+
+        assertEquals(listOf(TtsState.NO_SPANISH_VOICE), seen.distinct())
+        assertEquals(1, phone.engines.first().shutdownCount)
+        assertFalse(subject.speakTest())
+        assertTrue(phone.engines.all { it.spoken.isEmpty() })
+        subject.stop()
+    }
+
+    @Test
+    fun `sin voz, instalarla y volver al frente deja la voz lista y Probar habla`() = runTest {
+        val spanish = Voice("es-es-x-eef-local", Locale.forLanguageTag("es-ES"), 400, 300, false, emptySet())
+        val phone = FakePhone(hasSpanishVoice = false, voices = setOf(spanish))
+        val foreground = FakeForeground()
+        val settings = FakeSettingsRepository(
+            AppSettings(announcer = AnnouncerSettings(voiceName = "es-es-x-eef-local", voiceVolume = 0.6f)),
+        )
+        val subject = phoneAnnouncer(phone, foreground, settings)
+        subject.start()
+        phone.finishStarting()
+        assertEquals(TtsState.NO_SPANISH_VOICE, subject.status.value.ttsState)
+
+        phone.hasSpanishVoice = true
+        foreground.comeToFront()
+        phone.finishStarting()
+
+        assertEquals(TtsState.READY, subject.status.value.ttsState)
+        assertEquals(listOf("es-es-x-eef-local"), subject.voices.value.map(TtsVoice::name))
+        val engine = phone.engines.last()
+        assertEquals("es-es-x-eef-local", engine.selectedVoice?.name)
+        assertTrue(subject.speakTest())
+        val (text, params) = engine.spoken.single()
+        assertTrue(text in timePhrases(LocalTime.of(15, 30)))
+        assertEquals(0.6f, params.getFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME), 0.001f)
+        subject.stop()
+    }
+
+    @Test
+    fun `con voz, volver al frente no vuelve a crear el TTS`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = true)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+        phone.finishStarting()
+
+        repeat(3) { foreground.comeToFront() }
+
+        assertEquals(1, phone.engines.size)
+        assertEquals(0, phone.engines.single().shutdownCount)
+        assertEquals(TtsState.READY, subject.status.value.ttsState)
+        subject.stop()
+    }
+
+    @Test
+    fun `mientras la voz arranca, volver al frente no crea otro TTS`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = true)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+
+        foreground.comeToFront()
+
+        assertEquals(1, phone.engines.size)
+        assertEquals(TtsState.INITIALIZING, subject.status.value.ttsState)
+        subject.stop()
+    }
+
+    @Test
+    fun `con el motor en ERROR, volver al frente lo vuelve a crear y se recupera`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = true, initStatus = TextToSpeech.ERROR)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+        phone.finishStarting()
+        assertEquals(TtsState.ERROR, subject.status.value.ttsState)
+
+        phone.initStatus = TextToSpeech.SUCCESS
+        foreground.comeToFront()
+        // Un motor que falló no se recupera solo: hace falta crear otro.
+        assertEquals(2, phone.engines.size)
+        assertEquals(1, phone.engines.first().shutdownCount)
+        phone.finishStarting()
+
+        assertEquals(TtsState.READY, subject.status.value.ttsState)
+        assertTrue(subject.speakTest())
+        subject.stop()
+    }
+
+    @Test
+    fun `sin motor instalado, el aviso dentro del constructor tambien vale al volver a comprobar`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = false, initStatus = TextToSpeech.ERROR)
+            .apply { reportsInsideConstructor = true }
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+
+        foreground.comeToFront()
+        assertEquals(TtsState.ERROR, subject.status.value.ttsState)
+
+        phone.initStatus = TextToSpeech.SUCCESS
+        phone.hasSpanishVoice = true
+        foreground.comeToFront()
+
+        assertEquals(3, phone.engines.size)
+        assertEquals(TtsState.READY, subject.status.value.ttsState)
+        subject.stop()
+    }
+
+    @Test
+    fun `un motor descartado que avisa tarde no cambia el estado`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = false)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+        phone.finishStarting()
+
+        phone.hasSpanishVoice = true
+        foreground.comeToFront()
+        phone.hasSpanishVoice = false
+        foreground.comeToFront()
+        assertEquals(3, phone.engines.size)
+        val discarded = phone.engines[1]
+        discarded.onInitialized?.invoke(TextToSpeech.SUCCESS)
+
+        assertEquals(1, discarded.shutdownCount)
+        assertEquals(TtsState.NO_SPANISH_VOICE, subject.status.value.ttsState)
+        subject.stop()
+    }
+
+    @Test
+    fun `tras stop, volver al frente no crea ningun TTS`() = runTest {
+        val phone = FakePhone(hasSpanishVoice = false)
+        val foreground = FakeForeground()
+        val subject = phoneAnnouncer(phone, foreground)
+        subject.start()
+        phone.finishStarting()
+        assertEquals(1, foreground.observers)
+
+        subject.stop()
+        foreground.comeToFront()
+
+        assertEquals(0, foreground.observers)
+        assertEquals(1, phone.engines.size)
     }
 }
