@@ -535,6 +535,7 @@ Definiciones: **sonando** = `PlaybackStatusSource.isPlaying == true`. Todo usa l
 - Volumen: `Bundle` con `KEY_PARAM_VOLUME = voiceVolume`. Atributos de audio del TTS: `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, `CONTENT_TYPE_SPEECH`.
 - Ducking según 3.5: la frase pide `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`; la música baja a `musicDuckLevel` antes de que empiece la voz y vuelve en ≤ 500 ms después de que termina. La música **nunca se pausa** por un anuncio.
 - El TTS se inicializa en `start()` y se libera (`shutdown()`) en `stop()`. Si al iniciar no hay voz en español → `TtsState.NO_SPANISH_VOICE` y no se anuncia (no se usa otro idioma).
+- Mientras el estado sea `NO_SPANISH_VOICE` o `ERROR`, cada vez que una pantalla de la app vuelve al frente se apaga el motor y se crea otro para volver a comprobar la voz (así se notan una voz o un motor instalados después). El estado no cambia hasta que el motor nuevo avisa. Con `READY` o `INITIALIZING` no se hace nada. El manifiesto declara `android.intent.action.TTS_SERVICE` en `<queries>` (necesario para ver los motores con `targetSdk` ≥ 30).
 
 ### 5.3 Frases (12 h, español)
 
