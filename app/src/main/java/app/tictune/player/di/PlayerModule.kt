@@ -2,23 +2,29 @@ package app.tictune.player.di
 
 import app.tictune.core.contract.PlaybackStatusSource
 import app.tictune.core.contract.PlayerController
-import app.tictune.core.fake.FakePlaybackStatusSource
-import app.tictune.core.fake.FakePlayerController
+import app.tictune.player.AndroidAudioFocusGateway
+import app.tictune.player.AudioFocusGateway
+import app.tictune.player.MediaControllerPlayerController
+import app.tictune.player.PlaybackEngine
+import dagger.Binds
 import dagger.Module
-import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object PlayerModule {
+abstract class PlayerModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun providePlayerController(): PlayerController = FakePlayerController()
+    abstract fun bindPlayerController(impl: MediaControllerPlayerController): PlayerController
 
-    @Provides
+    @Binds
     @Singleton
-    fun providePlaybackStatusSource(): PlaybackStatusSource = FakePlaybackStatusSource()
+    abstract fun bindPlaybackStatusSource(impl: PlaybackEngine): PlaybackStatusSource
+
+    @Binds
+    @Singleton
+    abstract fun bindAudioFocusGateway(impl: AndroidAudioFocusGateway): AudioFocusGateway
 }
