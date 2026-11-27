@@ -136,19 +136,49 @@ class AnnouncerSchedulerTest {
     }
 
     @Test
-    fun `CA-T_6 saltar o buscar no cambia el proximo anuncio`() = runTest {
+    fun `CA-T_6 un parpadeo de isPlaying al saltar no cambia el proximo anuncio`() = runTest {
         val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = true))
 
         f.playing.setPlaying(true)
         runCurrent()
         val before = f.scheduler.next()
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 15), before)
 
-        // Saltar o buscar dentro de la canción no toca lo que T3 observa: `isPlaying`.
+        // ExoPlayer pasa por BUFFERING y `isPlaying` cae a false unos ms al saltar o buscar.
+        advanceTimeBy(2 * 60_000L)
+        f.playing.setPlaying(false)
+        advanceTimeBy(150L)
         f.playing.setPlaying(true)
         runCurrent()
 
         assertEquals(before, f.scheduler.next())
-        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 15), before)
+        assertTrue(f.speaker.said.isEmpty())
+
+        // Y sigue anunciando a la hora de siempre.
+        advanceTimeBy(6 * 60_000L)
+        runCurrent()
+        assertEquals(listOf(hourText(10, 15)), f.speaker.said)
+    }
+
+    @Test
+    fun `CA-T_6 un parpadeo justo despues de un anuncio no repite la frase`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = true))
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(8 * 60_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+
+        // El salto de canción justo después cae en el mismo minuto del anuncio.
+        f.speaker.speaking = false
+        f.playing.setPlaying(false)
+        advanceTimeBy(150L)
+        f.playing.setPlaying(true)
+        advanceTimeBy(400L)
+        runCurrent()
+
+        assertEquals("no debe repetir el anuncio de las 10:15", 1, f.speaker.said.size)
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 30), f.scheduler.next())
     }
 
     @Test
@@ -356,6 +386,22 @@ class AnnouncerSchedulerTest {
         runCurrent()
 
         assertEquals(LocalDateTime.of(2026, 11, 27, 10, 30), f.scheduler.next())
+    }
+
+    @Test
+    fun `regla 5 en no alineado cambiar el intervalo vuelve a contar el intervalo completo`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = false))
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(10 * 60_000L)
+        runCurrent()
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 22), f.scheduler.next())
+
+        f.settings.updateAnnouncer { it.copy(intervalMinutes = 20) }
+        runCurrent()
+
+        // Ahora son las 10:17: los 10 minutos ya sonados no se descuentan.
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 37), f.scheduler.next())
     }
 
     @Test
