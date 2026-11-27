@@ -14,6 +14,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Debug build only: manual test screen for "Decir la hora" while T5 does not exist. -->
+        <activity
+            android:name=".timeannouncer.debug.AnnouncerDebugActivity"
+            android:exported="true"
+            android:label="TicTune Decir la hora (debug)"
+            android:taskAffinity="app.tictune.debug"
+            android:theme="@style/Theme.TicTune">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

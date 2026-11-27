@@ -1,18 +1,38 @@
 package app.tictune.timeannouncer.di
 
+import android.content.Context
 import app.tictune.core.contract.TimeAnnouncer
-import app.tictune.core.fake.FakeTimeAnnouncer
+import app.tictune.timeannouncer.AndroidTtsEngine
+import app.tictune.timeannouncer.AudioManagerSpeechFocusGateway
+import app.tictune.timeannouncer.DefaultTimeAnnouncer
+import app.tictune.timeannouncer.SpeechFocusGateway
+import app.tictune.timeannouncer.TtsEngineFactory
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object TimeAnnouncerModule {
+abstract class TimeAnnouncerModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindTimeAnnouncer(implementation: DefaultTimeAnnouncer): TimeAnnouncer
+
+    @Binds
+    @Singleton
+    abstract fun bindSpeechFocusGateway(implementation: AudioManagerSpeechFocusGateway): SpeechFocusGateway
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object TtsEngineModule {
 
     @Provides
-    @Singleton
-    fun provideTimeAnnouncer(): TimeAnnouncer = FakeTimeAnnouncer()
+    fun provideTtsEngineFactory(@ApplicationContext context: Context): TtsEngineFactory =
+        TtsEngineFactory { onInitialized -> AndroidTtsEngine(context, onInitialized) }
 }
