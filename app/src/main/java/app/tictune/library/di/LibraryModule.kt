@@ -1,18 +1,24 @@
 package app.tictune.library.di
 
 import app.tictune.core.contract.LibraryRepository
-import app.tictune.core.fake.FakeLibraryRepository
+import app.tictune.library.LibraryDataSource
+import app.tictune.library.MediaStoreDataSource
+import app.tictune.library.MediaStoreLibraryRepository
+import dagger.Binds
 import dagger.Module
-import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object LibraryModule {
+abstract class LibraryModule {
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideLibraryRepository(): LibraryRepository = FakeLibraryRepository()
+    abstract fun bindLibraryDataSource(implementation: MediaStoreDataSource): LibraryDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindLibraryRepository(implementation: MediaStoreLibraryRepository): LibraryRepository
 }
