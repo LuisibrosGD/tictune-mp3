@@ -22,6 +22,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -81,6 +82,7 @@ class RealTimeAnnouncerTest {
             override fun instant(): Instant =
                 Instant.parse("2026-11-27T10:07:00Z").plusMillis(testScheduler.currentTime)
         },
+        appForegroundSource = { emptyFlow() },
     ).also { created += it }
 
     private fun at(hour: Int, minute: Int) =
