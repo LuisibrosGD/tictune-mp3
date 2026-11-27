@@ -40,6 +40,20 @@ class TimeAnnouncerFocusIntegrationTest {
         private var playerListener: ((Int) -> Unit)? = null
         var lastSpeechRequest: Int? = null
         var abandons = 0
+        private var speechOnFocusLost: (() -> Unit)? = null
+        private var callInProgress = false
+
+        /** La llamada pide el foco por encima de todos: lo pierden la frase y el player. */
+        fun incomingCall() {
+            callInProgress = true
+            playerListener?.invoke(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+            speechOnFocusLost?.invoke()
+        }
+
+        fun callEnds() {
+            callInProgress = false
+            playerListener?.invoke(AudioManager.AUDIOFOCUS_GAIN)
+        }
 
         override fun requestFocus(listener: (Int) -> Unit): Int {
             playerListener = listener
@@ -48,8 +62,9 @@ class TimeAnnouncerFocusIntegrationTest {
 
         override fun abandonFocus() = Unit
 
-        override fun requestTransientDuck(): Boolean {
+        override fun requestTransientDuck(onFocusLost: () -> Unit): Boolean {
             lastSpeechRequest = AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            speechOnFocusLost = onFocusLost
             // Lo que hace el sistema con el dueño del foco: avisar de la atenuación.
             playerListener?.invoke(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
             return true
@@ -57,8 +72,9 @@ class TimeAnnouncerFocusIntegrationTest {
 
         override fun abandon() {
             abandons++
-            // Al abandonar la frase, el dueño del foco recupera GAIN.
-            playerListener?.invoke(AudioManager.AUDIOFOCUS_GAIN)
+            speechOnFocusLost = null
+            // Al abandonar la frase, el player recupera GAIN salvo que la llamada siga con el foco.
+            if (!callInProgress) playerListener?.invoke(AudioManager.AUDIOFOCUS_GAIN)
         }
     }
 
@@ -86,6 +102,7 @@ class TimeAnnouncerFocusIntegrationTest {
         var onInitialized: ((Int) -> Unit)? = null
         var listener: UtteranceProgressListener? = null
         val spoken = mutableListOf<String>()
+        var stopCount = 0
 
         override fun setAudioAttributes(attributes: android.media.AudioAttributes) = Unit
 
@@ -102,7 +119,10 @@ class TimeAnnouncerFocusIntegrationTest {
             return TextToSpeech.SUCCESS
         }
 
-        override fun stop() = Unit
+        override fun stop() {
+            stopCount++
+        }
+
         override fun shutdown() = Unit
 
         override fun setUtteranceListener(listener: UtteranceProgressListener) {
@@ -145,7 +165,7 @@ class TimeAnnouncerFocusIntegrationTest {
         assertEquals(0.25f, player.currentGain, 0.001f)
 
         // Al terminar la frase se abandona el foco: la música vuelve a su nivel, sin reanudar nada.
-        engine.listener?.onDone("frase")
+        engine.listener?.onDone("tictune-1")
         advanceTimeBy(300L)
         runCurrent()
 
@@ -179,7 +199,7 @@ class TimeAnnouncerFocusIntegrationTest {
         repeat(3) { round ->
             assertTrue(speaker.speak("Frase $round", volume = 1.0f))
             advanceTimeBy(5_000L)
-            engine.listener?.onDone("frase-$round")
+            engine.listener?.onDone("tictune-${round + 1}")
             advanceTimeBy(5_000L)
             runCurrent()
         }
@@ -187,5 +207,40 @@ class TimeAnnouncerFocusIntegrationTest {
         assertEquals(0, player.pauseCalls)
         assertTrue(player.playing)
         assertFalse(speaker.isSpeaking())
+    }
+
+    @Test
+    fun `CA-T_10 si entra una llamada mientras habla la frase se corta y la musica espera a que cuelgue`() = runTest {
+        val focus = SharedFocusSystem()
+        val player = FakePlayerTarget().apply { playing = true }
+        val playerFocus = AudioFocusController(
+            audioFocusGateway = focus,
+            settingsRepository = FakeSettingsRepository(),
+            scope = backgroundScope,
+            rampDurationMs = 0L,
+        ).apply { attachTarget(player) }
+        playerFocus.requestFocus()
+
+        val engine = SpanishEngine()
+        val speaker = TtsSpeaker(
+            engineFactory = TtsEngineFactory { onInitialized -> engine.also { it.onInitialized = onInitialized } },
+            focusGateway = focus,
+            scope = backgroundScope,
+            systemLocale = Locale.forLanguageTag("es-PE"),
+        ).apply { initialize() }
+        engine.onInitialized?.invoke(TextToSpeech.SUCCESS)
+        assertTrue(speaker.speak("Son las tres", volume = 1.0f))
+
+        focus.incomingCall()
+
+        assertFalse(speaker.isSpeaking())
+        assertEquals(1, engine.stopCount)
+        assertEquals(1, focus.abandons)
+        assertFalse("la música sigue en pausa durante la llamada", player.playing)
+
+        focus.callEnds()
+
+        assertTrue(player.playing)
+        assertEquals(1.0f, player.currentGain, 0.001f)
     }
 }

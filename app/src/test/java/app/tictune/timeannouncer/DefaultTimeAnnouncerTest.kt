@@ -60,6 +60,7 @@ class DefaultTimeAnnouncerTest {
         val spoken = mutableListOf<Pair<String, Bundle>>()
         var shutdownCount = 0
         var selectedVoice: Voice? = null
+        var languageCalls = 0
 
         override fun setAudioAttributes(attributes: android.media.AudioAttributes) = Unit
 
@@ -70,7 +71,11 @@ class DefaultTimeAnnouncerTest {
                 TextToSpeech.LANG_NOT_SUPPORTED
             }
 
-        override fun setLanguage(locale: Locale): Int = isLanguageAvailable(locale)
+        override fun setLanguage(locale: Locale): Int {
+            languageCalls++
+            selectedVoice = null
+            return isLanguageAvailable(locale)
+        }
 
         override fun availableVoices(): Set<Voice> = voices
 
@@ -97,7 +102,7 @@ class DefaultTimeAnnouncerTest {
 
     private class FakeFocus : SpeechFocusGateway {
         var abandons = 0
-        override fun requestTransientDuck(): Boolean = true
+        override fun requestTransientDuck(onFocusLost: () -> Unit): Boolean = true
         override fun abandon() {
             abandons++
         }
@@ -296,5 +301,45 @@ class DefaultTimeAnnouncerTest {
         runCurrent()
 
         assertEquals("es-es-x-eef-local", engine.selectedVoice?.name)
+    }
+
+    @Test
+    fun `CA-11_2 elegir Voz por defecto en los ajustes quita la voz elegida`() = runTest {
+        val spanish = Voice("es-es-x-eef-local", Locale.forLanguageTag("es-ES"), 400, 300, false, emptySet())
+        val clock = TestClock(testScheduler, Instant.parse("2026-11-27T10:07:00Z"))
+        val settings = FakeSettingsRepository(
+            AppSettings(announcer = AnnouncerSettings(voiceName = "es-es-x-eef-local")),
+        )
+        val engine = FakeEngine(voices = setOf(spanish))
+        val subject = announcer(clock, settings, FakePlaybackStatusSource(), engine)
+        subject.start()
+        engine.onInitialized?.invoke(TextToSpeech.SUCCESS)
+        runCurrent()
+        assertEquals("es-es-x-eef-local", engine.selectedVoice?.name)
+
+        settings.updateAnnouncer { it.copy(voiceName = null) }
+        runCurrent()
+
+        assertTrue(subject.speakTest())
+        assertNull(engine.selectedVoice)
+    }
+
+    @Test
+    fun `cambiar otro ajuste no vuelve a fijar la voz en el motor`() = runTest {
+        val clock = TestClock(testScheduler, Instant.parse("2026-11-27T10:07:00Z"))
+        val settings = FakeSettingsRepository()
+        val engine = FakeEngine()
+        val subject = announcer(clock, settings, FakePlaybackStatusSource(), engine)
+        subject.start()
+        engine.onInitialized?.invoke(TextToSpeech.SUCCESS)
+        runCurrent()
+        val afterStart = engine.languageCalls
+
+        settings.updateAnnouncer { it.copy(voiceVolume = 0.5f) }
+        runCurrent()
+        settings.updateAnnouncer { it.copy(musicDuckLevel = 0.5f) }
+        runCurrent()
+
+        assertEquals(afterStart, engine.languageCalls)
     }
 }

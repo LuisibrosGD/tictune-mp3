@@ -18,7 +18,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -77,7 +79,10 @@ class DefaultTimeAnnouncer @Inject constructor(
         created.scope.launch { created.scheduler.status.collect { _status.value = it } }
         created.scope.launch { created.speaker.voices.collect { _voices.value = it } }
         created.scope.launch {
-            settingsRepository.settings.collect { created.speaker.selectVoice(it.announcer.voiceName) }
+            settingsRepository.settings
+                .map { it.announcer.voiceName }
+                .distinctUntilChanged()
+                .collect { created.speaker.selectVoice(it) }
         }
 
         created.speaker.initialize()
