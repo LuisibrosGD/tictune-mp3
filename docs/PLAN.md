@@ -7,11 +7,13 @@ Lo mantiene el Auditor (Claude). Antes de trabajar, cada agente relee `docs/PLAN
 ```
 Fase 1  SPEC + PLAN (Claude) ──► el dueño aprueba
 Fase 2  Figma (Command Code) ──► Claude audita ──► el dueño aprueba
-Fase 3a T1 Base (Qoder)
-Fase 3b T2 Player (Qoder)  ∥  T4 Biblioteca + playlists (Command Code)      ← dependen de T1
-Fase 3c T3 TimeAnnouncer (Qoder)  ∥  T5 UI (Antigravity)                    ← dependen de T2 y T4
-Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
+Fase 3a T1 Base (Qoder, hecha)
+Fase 3b T2 Player (Antigravity)  ∥  T4 Biblioteca + playlists (Command Code)   ← dependen de T1
+Fase 3c T3 TimeAnnouncer (Command Code)  ∥  T5 UI (Antigravity)               ← dependen de T2 y T4
+Fase 4  Auditoría final (Claude) + firma del APK (Command Code) + prueba del dueño
 ```
+
+- **Equipo desde el 2026-11-27:** Qoder sale del equipo. Antigravity hace T2 y luego T5; Command Code hace T4 y luego T3 y la firma del APK. Cada uno empieza su tarea de 3c cuando termina la de 3b y se cumplen las dependencias.
 
 - Una subfase arranca solo cuando todas sus dependencias están **mergeadas en `main`**.
 - En 3c, si T3 y T5 terminan a la vez, se mergea primero T3; T5 hace rebase sobre `main` antes de su merge.
@@ -26,20 +28,22 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 5. Antes de abrir el PR, en la raíz del repo:
    - Windows: `.\gradlew.bat assembleDebug test lintDebug`
    - Unix: `./gradlew assembleDebug test lintDebug`
-   Todo en verde. Más la verificación propia de la tarea.
+   Todo en verde, con los tests que pide la tarea.
 6. Abre el PR a `main` con `gh pr create`. Cuerpo del PR:
    - qué hace y qué criterios de aceptación (CA-x.y) cubre;
-   - cómo se probó (comandos y prueba manual);
+   - cómo se probó (comandos y tests);
+   - **qué debe probar el dueño** en su teléfono: lista corta de CA-x.y con los pasos para comprobar cada uno;
    - ruta del APK debug (`app/build/outputs/apk/debug/app-debug.apk`) y el enlace al artefacto del CI;
    - lo que quedó pendiente o las dudas.
 7. Eres dueño del PR hasta que el Auditor lo aprueba: corriges sus CAMBIOS en la misma rama (máximo 2 rondas; después decide el dueño). Nunca mergeas tú.
 8. **Sin coautores:** ningún commit lleva líneas `Co-Authored-By:` ni otra atribución de agentes o herramientas (Claude, Qoder, Command Code, Antigravity u otros), y el cuerpo del PR no lleva firmas tipo "Generated with…". Si tu herramienta las añade sola, desactívalo o quítalas antes del push (`git commit --amend` o rebase de tu propia rama).
+9. **Sin emulador:** los agentes no prueban en emulador ni en dispositivo. Su verificación es el build, los tests unitarios (JVM y Robolectric) y lint. La prueba manual la hace el dueño en su teléfono con el APK del PR (artefacto del CI) y dice qué falta; eso se corrige en la misma rama, igual que los CAMBIOS del Auditor.
 
 ---
 
 ## 2. Tareas
 
-### T1 · Base — Qoder · rama `feat/T1-base`
+### T1 · Base — Qoder (hecha) · rama `feat/T1-base`
 **Depende de:** Fase 2 aprobada (necesita las variables de color de Cobre y la página Paletas de Figma).
 **Skills:** `android-development`, `tdd` (para `SettingsRepository`), `mobile-android-design` (tema).
 
@@ -78,7 +82,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 
 ---
 
-### T2 · Player — Qoder · rama `feat/T2-player`
+### T2 · Player — Antigravity · rama `feat/T2-player`
 **Depende de:** T1. **Paralela con:** T4.
 **Skills:** `android-development`, `media-playback-footguns`, `tdd`.
 
@@ -96,15 +100,15 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde.
 - Tests JVM: `MediaItemMapperTest`, lógica de cola/aleatorio/índices (CA-R.2, CA-R.3), `skipToPrevious` con el umbral de 3 s, `AudioFocusController` con un `AudioManager` falso (los 4 casos de la tabla).
-- Manual (emulador o teléfono): CA-R.1 a CA-R.8 y CA-13.1 a CA-13.5. Como la UI real aún no existe, se prueba con una pantalla de depuración **solo en `src/debug`** o con tests instrumentados; no se deja nada en `ui/`.
+- Prueba del dueño (APK debug del PR): CA-R.1 a CA-R.8 y CA-13.1 a CA-13.5. Como la UI real aún no existe, el PR trae la pantalla de depuración **solo en `src/debug`** para que el dueño pueda reproducir, pausar, saltar y cambiar la cola; no se deja nada en `ui/`. El PR explica cómo abrirla.
 
 ---
 
-### T3 · TimeAnnouncer — Qoder · rama `feat/T3-time-announcer`
+### T3 · TimeAnnouncer — Command Code · rama `feat/T3-time-announcer`
 **Depende de:** T2 (y T1). **Paralela con:** T5.
 **Skills:** `android-development`, `media-playback-footguns`, `tdd`.
 
-**Suyos:** `timeannouncer/**`, `res/values/strings_timeannouncer.xml`, tests en `test/.../timeannouncer/**`.
+**Suyos:** `timeannouncer/**`, `res/values/strings_timeannouncer.xml`, tests en `test/.../timeannouncer/**`, y una pantalla de depuración opcional en `app/src/debug/java/app/tictune/timeannouncer/**` (no entra al APK release).
 **No tocar:** todo lo demás.
 
 **Pasos (TDD: test primero en 1–3)**
@@ -118,7 +122,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde.
 - Tests (con `TestScope` y un `Clock` controlado): `TimePhraseTest` (las 24 filas de SPEC §5.3, CA-T.1), `AnnouncementScheduleTest` y `AnnouncerSchedulerTest` cubriendo CA-T.2 a CA-T.7 y CA-T.12 ("siguiente anuncio", "frases de 12 h" y "no habla en pausa" del plan son obligatorios).
-- Manual con intervalo de 1 min en debug: dice la hora, la música baja y vuelve (CA-T.8), en pausa no habla, con la pantalla bloqueada sigue (CA-T.9), llamada simulada (CA-T.10).
+- Prueba del dueño con intervalo de 1 min en debug: dice la hora, la música baja y vuelve (CA-T.8), en pausa no habla, con la pantalla bloqueada sigue (CA-T.9), una llamada real pausa y reanuda (CA-T.10). Si T5 aún no está en `main`, el PR trae la pantalla de depuración para activar el anuncio y fijar el intervalo; si no, el dueño lo prueba desde P11.
 
 ---
 
@@ -139,7 +143,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde.
 - Tests: DAO y repositorio de playlists con Room en memoria vía Robolectric (CA-L.6, CA-L.7), mapeo de cursores con un `MatrixCursor` y filtros de carpetas (CA-L.3), normalización de búsqueda (CA-L.4), `getSongsByIds` (CA-L.5).
-- Manual: con archivos reales en el emulador (`adb push` a `/sdcard/Music`), CA-L.2.
+- Prueba del dueño: CA-L.2 (añadir o borrar una canción en el teléfono y ver que la lista cambia sin reiniciar). Sin pantallas reales hasta T5, se prueba cuando T5 esté en `main`; lo que falte se corrige en una rama `fix/T4-…`.
 
 ---
 
@@ -156,17 +160,17 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 3. Pantallas P1 a P12 (SPEC §4.2), cada una con `XRoute` (con `hiltViewModel()`), `XScreen` sin estado, `XViewModel` y `XUiState` sellado. Previews claro/oscuro con los fakes de `core/fake`.
    - P12 incluye el selector **Paleta** (SPEC §4.2, CA-12.4): llama a `setPalette()` y dibuja la muestra de cada opción con `colorSchemeFor()`.
 4. Navegación completa (SPEC §4.1), extra `open_player` de la notificación, mini‑player sobre la `NavigationBar`, `rescan()` al conceder permiso, recomprobación del permiso en `ON_RESUME`.
-5. Hasta que T3 esté en `main`, el indicador del reloj y P11 funcionan contra `FakeTimeAnnouncer`; antes del merge, rebase sobre `main` y prueba con el real.
+5. Hasta que T3 esté en `main`, el indicador del reloj y P11 funcionan contra `FakeTimeAnnouncer`; antes del merge, rebase sobre `main` y tests en verde con el real enlazado.
 
 **Verificación**
 - `.\gradlew.bat assembleDebug test lintDebug` en verde.
 - Tests: ViewModels con fakes y Turbine (al menos Canciones, Playlist detalle, Buscar con debounce CA-7.2, Reproductor, Ajustes › Decir la hora); 3+ tests de Compose con Robolectric (estado vacío de Canciones, textos del indicador del reloj CA-9.5, Crear deshabilitado con nombre en blanco CA-5.2).
 - Test de ViewModel de Ajustes generales: elegir una paleta llama a `setPalette()` y el estado la refleja.
-- Manual: recorrer los criterios CA-1 a CA-12 y CA-G en tema claro y oscuro con Cobre y comparar cada pantalla con su frame de Figma; repasar las pantallas principales con Menta e Índigo y comparar sus colores con la página Paletas.
+- Prueba del dueño: recorre los criterios CA-1 a CA-12 y CA-G en tema claro y oscuro con Cobre, con Menta e Índigo en las pantallas principales, y manda capturas de lo que no coincida con el Figma. El PR lista qué pantallas y estados revisar y los ids de sus frames (STATUS, "Figma · ids para T1 y T5").
 
 ---
 
-### Fase 4 · Firma del APK — Qoder · rama `feat/release-signing`
+### Fase 4 · Firma del APK — Command Code · rama `feat/release-signing`
 **Depende de:** T1–T5 mergeadas y auditoría final sin bloqueos.
 
 **Suyos:** `app/build.gradle.kts` (solo el bloque `signingConfigs` y `buildTypes.release`), `keystore.properties.example`, sección "Release" del `README.md`.
@@ -177,7 +181,7 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 3. `isMinifyEnabled = true` y `isShrinkResources = true` con las reglas de keep que hagan falta (Media3, Room y Hilt ya traen las suyas).
 4. Documentar en el README cómo se genera y respalda el keystore.
 
-**Verificación:** `.\gradlew.bat assembleRelease` genera `app/build/outputs/apk/release/app-release.apk` firmado (`apksigner verify --print-certs`); instalarlo encima del debug requiere desinstalar antes (firma distinta). Claude lo vuelve a correr en la auditoría final.
+**Verificación:** `.\gradlew.bat assembleRelease` genera `app/build/outputs/apk/release/app-release.apk` firmado (`apksigner verify --print-certs`); Claude lo vuelve a correr en la auditoría final. Después el dueño instala el APK release en su teléfono (desinstalando antes el debug, porque la firma es distinta), recorre la app completa y dice qué falta.
 
 ---
 
@@ -186,8 +190,8 @@ Fase 4  Auditoría final (Claude) + firma del APK (Qoder)
 ### 3.1 Checklist fija
 Cada punto se marca ✅, ❌ o N/A con su evidencia (archivo:línea, salida de comando o captura).
 
-1. **SPEC y criterios:** el PR cubre los CA-x.y de su tarea; cada uno tiene test automático o prueba manual descrita.
-2. **Figma:** las pantallas tocadas coinciden con su frame (colores por token, tipografía, espaciado, iconos, estados claro/oscuro). Se compara con `get_screenshot` del frame frente a una captura de la app.
+1. **SPEC y criterios:** el PR cubre los CA-x.y de su tarea; cada uno tiene test automático o está en la lista "qué debe probar el dueño" del cuerpo del PR, con sus pasos.
+2. **Figma:** las pantallas tocadas coinciden con su frame (colores por token, tipografía, espaciado, iconos, estados claro/oscuro). Se compara con `get_screenshot` del frame frente a las capturas que manda el dueño de su prueba; si no hay capturas, se revisa el código de la pantalla contra el frame.
 3. **Build y tests:** `.\gradlew.bat assembleDebug test lintDebug` en verde en local del Auditor y en el CI; los tests nuevos fallarían si se rompe la lógica (no son triviales).
 4. **Archivos ajenos:** `git diff --name-only main...` solo contiene archivos de la tabla "Suyos" de la tarea; los contratos no cambiaron.
 5. **Sin código muerto:** nada comentado, sin clases ni funciones sin uso, sin TODOs sin dueño, sin logs de depuración ruidosos.
@@ -221,6 +225,9 @@ Observaciones no bloqueantes
 ```
 
 APROBADO = ningún ❌ en la checklist. Cualquier ❌ = CAMBIOS con una lista numerada y concreta. El Auditor actualiza `docs/STATUS.md` en cada veredicto.
+
+### 3.3 Prueba del dueño
+Con el APROBADO, el dueño prueba el APK del PR en su teléfono. Si dice que algo falta o falla, el ejecutor lo corrige en la misma rama y el Auditor revisa solo ese arreglo (checklist §3.1 sobre el diff nuevo) antes del merge. Lo que solo se puede probar con pantallas reales (T4, y T2/T3 sin pantalla de depuración) se prueba cuando T5 esté en `main`, y se corrige en una rama `fix/Tn-…` con su propio PR.
 
 ---
 
