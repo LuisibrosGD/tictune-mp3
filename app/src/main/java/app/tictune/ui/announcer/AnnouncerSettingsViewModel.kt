@@ -7,7 +7,7 @@ import app.tictune.core.contract.TimeAnnouncer
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.TtsVoice
 import app.tictune.ui.common.AnnouncerIndicator
-import app.tictune.ui.common.announcerIndicator
+import app.tictune.ui.common.announcerIndicators
 import app.tictune.ui.common.asUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -41,13 +41,13 @@ class AnnouncerSettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<AnnouncerSettingsUiState> = combine(
         settingsRepository.settings,
-        timeAnnouncer.status,
+        announcerIndicators(settingsRepository.settings, timeAnnouncer.status),
         timeAnnouncer.voices,
-    ) { settings, status, voices ->
+    ) { settings, indicator, voices ->
         AnnouncerSettingsUiState.Content(
             settings = settings.announcer,
             voices = voices,
-            indicator = announcerIndicator(status),
+            indicator = indicator,
         )
     }.asUiState(viewModelScope, AnnouncerSettingsUiState.Loading)
 

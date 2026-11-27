@@ -3,11 +3,12 @@ package app.tictune.ui.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.PlayerController
+import app.tictune.core.contract.SettingsRepository
 import app.tictune.core.contract.TimeAnnouncer
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import app.tictune.ui.common.AnnouncerIndicator
-import app.tictune.ui.common.announcerIndicator
+import app.tictune.ui.common.announcerIndicators
 import app.tictune.ui.common.asUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,12 +33,13 @@ sealed interface PlayerUiState {
 class PlayerViewModel @Inject constructor(
     private val playerController: PlayerController,
     timeAnnouncer: TimeAnnouncer,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<PlayerUiState> = combine(
         playerController.playbackState,
-        timeAnnouncer.status,
-    ) { playback, status ->
+        announcerIndicators(settingsRepository.settings, timeAnnouncer.status),
+    ) { playback, indicator ->
         val song = playback.currentSong
         if (song == null) {
             PlayerUiState.Empty
@@ -49,7 +51,7 @@ class PlayerViewModel @Inject constructor(
                 durationMs = playback.durationMs,
                 shuffleEnabled = playback.shuffleEnabled,
                 repeatMode = playback.repeatMode,
-                indicator = announcerIndicator(status),
+                indicator = indicator,
             )
         }
     }.asUiState(viewModelScope, PlayerUiState.Empty)

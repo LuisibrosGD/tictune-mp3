@@ -2,12 +2,15 @@ package app.tictune.ui.player
 
 import app.cash.turbine.test
 import app.tictune.core.fake.FakePlayerController
+import app.tictune.core.fake.FakeSettingsRepository
 import app.tictune.core.fake.FakeTimeAnnouncer
 import app.tictune.core.model.RepeatMode
 import app.tictune.ui.common.AnnouncerIndicator
 import app.tictune.ui.testing.MainDispatcherRule
 import app.tictune.ui.testing.TestLibraryRepository
 import java.time.LocalDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelsTest {
 
     @get:Rule
@@ -22,6 +26,7 @@ class PlayerViewModelsTest {
 
     private val player = FakePlayerController()
     private val announcer = FakeTimeAnnouncer()
+    private val settings = FakeSettingsRepository()
 
     private suspend fun play() = player.playSongs(TestLibraryRepository().allSongs().take(3))
 
@@ -31,7 +36,7 @@ class PlayerViewModelsTest {
 
     @Test
     fun `sin cancion el reproductor esta vacio`() = runTest {
-        PlayerViewModel(player, announcer).uiState.test {
+        PlayerViewModel(player, announcer, settings).uiState.test {
             assertEquals(PlayerUiState.Empty, expectMostRecentItem())
         }
     }
@@ -39,7 +44,7 @@ class PlayerViewModelsTest {
     @Test
     fun `repetir cicla apagado, todo y una`() = runTest {
         play()
-        val viewModel = PlayerViewModel(player, announcer)
+        val viewModel = PlayerViewModel(player, announcer, settings)
         viewModel.uiState.test {
             assertEquals(RepeatMode.OFF, expectMostRecentItem().content().repeatMode)
             viewModel.onCycleRepeat()
@@ -54,7 +59,7 @@ class PlayerViewModelsTest {
     @Test
     fun `aleatorio, pausa y saltos llegan al control`() = runTest {
         play()
-        val viewModel = PlayerViewModel(player, announcer)
+        val viewModel = PlayerViewModel(player, announcer, settings)
         viewModel.uiState.test {
             viewModel.onToggleShuffle()
             assertTrue(expectMostRecentItem().content().shuffleEnabled)
@@ -78,14 +83,38 @@ class PlayerViewModelsTest {
     fun `el indicador sigue al estado del anuncio`() = runTest {
         play()
         val next = LocalDateTime.of(2026, 11, 27, 15, 30)
-        PlayerViewModel(player, announcer).uiState.test {
+        PlayerViewModel(player, announcer, settings).uiState.test {
             assertEquals(AnnouncerIndicator.Off, expectMostRecentItem().content().indicator)
 
-            announcer.setEnabled(true)
+            // Encendido en los ajustes, aunque el servicio aún no lo publique.
+            settings.updateAnnouncer { it.copy(enabled = true) }
+            assertEquals(AnnouncerIndicator.Paused, expectMostRecentItem().content().indicator)
+
             announcer.setPlaying(true)
             announcer.setNextAnnouncementAt(next)
 
             assertEquals(AnnouncerIndicator.Next(next), expectMostRecentItem().content().indicator)
+        }
+    }
+
+    @Test
+    fun `al saltar de cancion el reloj no parpadea`() = runTest {
+        play()
+        settings.updateAnnouncer { it.copy(enabled = true) }
+        val next = LocalDateTime.of(2026, 11, 27, 15, 30)
+        announcer.setPlaying(true)
+        announcer.setNextAnnouncementAt(next)
+        PlayerViewModel(player, announcer, settings).uiState.test {
+            assertEquals(AnnouncerIndicator.Next(next), expectMostRecentItem().content().indicator)
+
+            announcer.setPlaying(false)
+            announcer.setNextAnnouncementAt(null)
+            advanceTimeBy(150)
+            announcer.setPlaying(true)
+            announcer.setNextAnnouncementAt(next)
+            advanceTimeBy(1_000)
+
+            expectNoEvents()
         }
     }
 

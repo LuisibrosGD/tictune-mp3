@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -168,6 +169,24 @@ class AppFlowTest {
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForText("No encontramos música en tu teléfono")
             assertTabSelected("Canciones")
+        }
+    }
+
+    /** Con el `TimeAnnouncer` real y sin servicio que lo arranque: ni «Apagado» ni Probar mudo. */
+    @Test
+    fun `decir la hora sin el servicio queda en pausa y Probar avisa`() {
+        grantAudio()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tapIcon("Ajustes")
+            tapIcon("Abrir Decir la hora")
+            waitForText("Apagado")
+
+            tap("Solo mientras suena música")
+            waitForText("En pausa")
+
+            compose.onNodeWithText("Probar").performScrollTo().assertIsEnabled()
+            tap("Probar")
+            waitForText("La voz aún no está lista")
         }
     }
 

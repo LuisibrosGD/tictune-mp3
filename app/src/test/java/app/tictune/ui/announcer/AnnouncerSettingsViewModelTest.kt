@@ -52,7 +52,7 @@ class AnnouncerSettingsViewModelTest {
     fun `muestra las voces y el proximo anuncio del servicio`() = runTest {
         val next = LocalDateTime.of(2026, 11, 27, 15, 30)
         viewModel.uiState.test {
-            announcer.setEnabled(true)
+            viewModel.onEnabledChange(true)
             announcer.setPlaying(true)
             announcer.setNextAnnouncementAt(next)
 
@@ -80,6 +80,25 @@ class AnnouncerSettingsViewModelTest {
             val content = expectMostRecentItem().content()
             assertEquals(AnnouncerIndicator.MissingVoice, content.indicator)
             assertTrue(content.missingVoice)
+        }
+    }
+
+    @Test
+    fun `encendido en los ajustes no dice Apagado mientras el servicio arranca`() = runTest {
+        viewModel.uiState.test {
+            viewModel.onEnabledChange(true)
+
+            assertEquals(AnnouncerIndicator.Paused, expectMostRecentItem().content().indicator)
+        }
+    }
+
+    /** CA-11.2: el motor tarda ~0,5 s en arrancar; Probar no se deshabilita, avisa. */
+    @Test
+    fun `mientras el motor arranca Probar sigue disponible`() = runTest {
+        viewModel.uiState.test {
+            announcer.setTtsState(TtsState.INITIALIZING)
+
+            assertFalse(expectMostRecentItem().content().missingVoice)
         }
     }
 
