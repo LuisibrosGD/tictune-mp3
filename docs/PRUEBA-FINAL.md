@@ -7,12 +7,12 @@ Entre corchetes va lo que comprueba cada paso: criterios de la SPEC (`CA-…`) y
 ## Antes de empezar
 
 - [ ] Copia la carpeta `C:\Users\USER\.tictune\` (keystore y contraseña) fuera del equipo. Sin ella no se puede actualizar la app instalada.
-- [ ] Usa `C:\Users\USER\.tictune\TicTune-1.0.0.apk`. El generado el 2026-11-27 desde `main` (`705fa44`) ya lleva la firma buena y sirve para todos los pasos **menos el 30**, que necesita el arreglo de la zona horaria de la auditoría final. Cuando ese arreglo entre en `main`, se regenera el APK; instálalo encima (misma firma, se conservan los datos) y haz el paso 30.
+- [ ] Usa `C:\Users\USER\.tictune\TicTune-1.0.0.apk` **regenerado desde `main` después del merge del PR #23** (arreglos de la auditoría final): comprueba que la fecha es posterior al merge y la huella de `docs/RELEASE.md`. Si ya empezaste con el APK anterior (2026-11-27 22:37), instala el nuevo encima (misma firma, se conservan los datos) y repite los pasos 24 a 30.
 - [ ] Ten a mano: auriculares Bluetooth o con cable, otra app de música, un audio para añadir o borrar y, si puedes, alguien que te llame.
 
 ## A · Instalación
 
-1. [ ] Desinstala la versión debug (desaparecen los iconos «TicTune», «TicTune Player (debug)» y «TicTune Decir la hora (debug)»). Instala el release: queda **un solo icono TicTune**. [R8-1, R8-9]
+1. [ ] Desinstala la versión debug. Si tenías una antigua, desaparecen también los iconos «TicTune Player (debug)» y «TicTune Decir la hora (debug)»; las pantallas de depuración ya no existen. Instala el release: queda **un solo icono TicTune**. [R8-1, R8-9]
 2. [ ] Ajustes › Acerca de dice **1.0.0**. [R8-9]
 
 ## B · Permisos
@@ -56,7 +56,7 @@ Entre corchetes va lo que comprueba cada paso: criterios de la SPEC (`CA-…`) y
 27. [ ] Pausa: no habla aunque pase la hora y el chip dice «En pausa». Apágalo: «Apagado». [CA-T.5, CA-T.7]
 28. [ ] **Falta de voz:** en Ajustes de voz del sistema quita los datos de voz en español (o elige un motor sin español; si el teléfono no deja, salta 28 y 29). **Fuerza la detención** de TicTune y ábrela: chip «Decir la hora: falta la voz»; en P11, tarjeta con **Instalar voz** (abre el instalador) y **Probar** deshabilitado. [CA-11.4, CA-T.11]
 29. [ ] **Recomprobación:** instala la voz, espera a que termine la descarga y vuelve a TicTune **sin forzar la detención**: en un par de segundos la tarjeta desaparece y **Probar** habla. Si volviste antes de que acabara, sal al inicio y vuelve a entrar. [PR #20]
-30. [ ] **Cambio de zona horaria** (con el arreglo de la auditoría final): con música y el anuncio encendido, cambia la zona horaria del teléfono (quita «automática» y elige otra). El «Próximo anuncio» pasa a la hora nueva en menos de 30 s y el anuncio dice la hora nueva. Vuelve a dejar la zona automática. [SPEC §5.1 regla 6]
+30. [ ] **Cambio de zona horaria:** con música, el anuncio encendido (alineado, 5 min) y **después de haber oído al menos un anuncio**, quita la zona automática y elige una zona **más al oeste** (con la hora más temprana). En menos de 30 s, «Próximo anuncio» pasa a la hora nueva, y el anuncio llega a su hora y dice la hora nueva. Repite con una zona al este. Al terminar, vuelve a poner la zona automática. No cambies la zona en los 30 s anteriores a un anuncio: ese se puede saltar (limitación conocida). Tampoco atrases **la hora** a mano: otra limitación conocida (STATUS, «Fase 4 · auditoría final»). [SPEC §5.1 regla 6]
 
 ## Al terminar
 

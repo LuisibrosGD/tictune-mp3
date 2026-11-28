@@ -12,7 +12,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T3 TimeAnnouncer | Command Code (arreglos de la ronda 1: Claude Sonnet) | Hecha | [PR #16](https://github.com/LuisibrosGD/tictune-mp3/pull/16), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27). Resueltos los 3 bloqueantes: avisos del TTS procesados en el hilo principal y frase marcada antes de hablar (B1), vuelta a la voz por defecto (B2) y `stop()` sin uso (B3). También los 6 menores; 221 tests en total. Command Code se quedó sin créditos a mitad de los arreglos y Claude Sonnet los terminó. Desvíos y pendientes abajo, en "T3 · desvíos aceptados", "T3 · prueba del dueño" y "T3 · pendientes para Fase 4"; la rama remota `feat/T3-hora` sobra |
 | T4 Biblioteca + playlists | Command Code | Hecha | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9), mergeado el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
 | T5 UI | Claude Sonnet | Hecha | [PR #15](https://github.com/LuisibrosGD/tictune-mp3/pull/15), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27), tras el rebase sobre `main` con T3: los 7 puntos del rebase y las 5 observaciones de la ronda 1, resueltos; el reloj de P9 y P11 usan el `DefaultTimeAnnouncer` real; 342 tests en total (121 de `ui`). Con el PR #15 en `main`, la **Fase 3c está lista para la prueba del dueño** con el icono TicTune (guía en el cuerpo del PR #15). Desvíos, prueba y pendientes abajo, en "T5 · desvíos aceptados", "T5 · prueba del dueño" y "T5 · pendientes para Fase 4". Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
-| Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final: CAMBIOS (3) | Hechos y en `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final sobre `705fa44` (2026-11-27): **CAMBIOS**, 3 pequeños y sin tocar contratos (zona horaria, quitar las pantallas de depuración, un test inestable); ver "Fase 4 · auditoría final". El APK release `C:\Users\USER\.tictune\TicTune-1.0.0.apk` de `705fa44` está verificado (huella de `docs/RELEASE.md`). Falta: (1) rama `fix/…` con los 3 cambios y su ronda 2; (2) regenerar el APK; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` (puede empezar ya con el APK actual, salvo el paso 30) |
+| Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final **APROBADA** (ronda 2); [PR #23](https://github.com/LuisibrosGD/tictune-mp3/pull/23) listo para merge | En `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final: CAMBIOS en la ronda 1 (zona horaria, pantallas de depuración, test inestable), resueltos en el PR #23 de Claude Sonnet y aprobados en la ronda 2 (2026-11-27); ver "Fase 4 · auditoría final". Falta: (1) mergear el PR #23 y después este PR de docs; (2) regenerar `C:\Users\USER\.tictune\TicTune-1.0.0.apk` desde `main` y verificar la huella; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
 
@@ -173,7 +173,7 @@ No bloquearon la aprobación. El 1 y el 2 quedan resueltos en el PR #15; el 4 y 
 
 1. **`open_player` (CA-13.3):** `MainActivity` aún no lee el extra. La intención de la notificación usa `SINGLE_TOP|CLEAR_TOP`, así que hay que leerlo en `onCreate` y en `onNewIntent` y abrir el Reproductor. `MainActivity` es de T1: si T5 lo toca, lo declara en su PR.
 2. **`playSongs(shuffle = false)` apaga el aleatorio.** Es coherente con CA-2.3 (la cola queda en el orden visible), pero el botón Aleatorio de P9 se ve apagado después de tocar una canción.
-3. **La pantalla de depuración se queda** en `app/src/debug` hasta la Fase 4. No se toca desde `ui/`.
+3. ✅ **La pantalla de depuración se quedó** en `app/src/debug` hasta la Fase 4; se quitó en el PR #23.
 4. **Prueba del dueño, CA-R.4 (O5):** el `PlayerController` singleton mantiene el servicio enlazado mientras vive el proceso. Si al pausar y quitar la app la notificación no desaparece, se corrige en una rama `fix/T2-…`.
 5. **Conexión fallida (resto de O4):** si `buildAsync` falla, las órdenes en cola esperan a la siguiente orden. Solo se arregla si la prueba del dueño lo muestra.
 
@@ -233,10 +233,10 @@ Lo que falle se corrige en una rama `fix/T3-…`.
 No bloquearon la aprobación del PR #16. Los 7 puntos para el rebase de T5 quedan resueltos en el PR #15.
 
 **Fase 4**
-- **Zona horaria:** `Clock.systemDefaultZone()` (T1, `core/di`) fija la zona al crear el singleton. Un cambio de hora se nota; un cambio de zona no (regla 6). Calcular con `ZoneId.systemDefault()` en cada cálculo o usar un `Clock` que siga la zona del sistema.
+- ✅ **Resuelto en el PR #23. Zona horaria:** `Clock.systemDefaultZone()` (T1, `core/di`) fija la zona al crear el singleton. Un cambio de hora se nota; un cambio de zona no (regla 6). Calcular con `ZoneId.systemDefault()` en cada cálculo o usar un `Clock` que siga la zona del sistema.
 - **Voces sin descargar:** las voces se filtran por `locale.language == "es"` sin mirar `Voice.getFeatures()` (`notInstalled`), así que pueden salir voces no descargadas. No lo pide la SPEC.
 - **`TtsEngine`, `TtsEngineFactory` y `SpeechFocusGateway` son `public`:** podrían ser `internal`.
-- **Lint:** `InlinedApi` de `POST_NOTIFICATIONS` en `AnnouncerDebugActivity`, ya protegido por la comprobación de versión. Se va con la pantalla de depuración.
+- ✅ **Resuelto en el PR #23** (se fue con la pantalla). **Lint:** `InlinedApi` de `POST_NOTIFICATIONS` en `AnnouncerDebugActivity`, ya protegido por la comprobación de versión. Se va con la pantalla de depuración.
 
 ## T5 · desvíos aceptados
 
@@ -290,16 +290,36 @@ No bloquearon la aprobación del PR #15.
 
 ## Fase 4 · auditoría final
 
-Sobre `main` `705fa44` (T1–T5, PR #20, PR #21 y PR #19), 2026-11-27. Veredicto: **CAMBIOS**.
+Sobre `main` `705fa44` (T1–T5, PR #20, PR #21 y PR #19), 2026-11-27. Ronda 1: **CAMBIOS** (3). Ronda 2, sobre el [PR #23](https://github.com/LuisibrosGD/tictune-mp3/pull/23) (`fix/auditoria-final` @ `e6ba571`): **APROBADO**.
 
 - **Build:** `./gradlew clean assembleDebug test lintDebug assembleRelease` en verde en la 2.ª ejecución: 353 tests, 0 fallos; lint 0 errores y 11 avisos (los de siempre). En la 1.ª falló un test por tiempo (cambio 3). CI de `main` en verde.
 - **Criterios:** los 104 CA tienen código y test, o un paso en `docs/PRUEBA-FINAL.md` (tabla CA → test en el informe de la auditoría). Contratos intactos desde T1, salvo el traslado aceptado de `FakeTimeAnnouncer`. Sin secretos en el repo ni en el historial. Sin coautores, salvo los 3 commits iniciales ya conocidos.
 - **APK release:** el de `C:\Users\USER\.tictune\TicTune-1.0.0.apk` (2026-11-27 22:37) verifica con v2, RSA 4096 y la huella de `docs/RELEASE.md`; es `app.tictune` 1.0.0, sin `debuggable` y con el mismo contenido que `assembleRelease` de `705fa44`.
 
-**Cambios requeridos** (una rama `fix/…` que asigna el coordinador; la ronda 2 revisa solo ese diff)
+**Cambios requeridos en la ronda 1** (todos resueltos en el PR #23)
 1. **Zona horaria** (`core/di/CoreModule.kt:38`): `Clock.systemDefaultZone()` fija la zona al crear el singleton. Tras un cambio de zona con el proceso vivo, los anuncios se alinean y se dicen en la zona vieja. Incumple SPEC §5.1 regla 6. Debe quedar un `Clock` que lea `ZoneId.systemDefault()` en cada `getZone()`, con test que cambie `TimeZone.setDefault`.
 2. **Quitar las pantallas de depuración** de T2 y T3: `app/src/debug/**` y sus tests de `app/src/testDebug/…/player/debug` y `…/timeannouncer/debug`. Lint baja a 9 avisos y el APK release no cambia.
 3. **Test inestable** (`player/PlaybackEngineExoPlayerTest.kt:228`): el límite de 5 s de reloj real de `awaitUntil` falló en frío con la máquina cargada. Subirlo a 20 s.
+
+**Ronda 2 · PR #23** (APROBADO)
+- **Build:** `./gradlew clean assembleDebug test lintDebug assembleRelease` en verde a la primera: 349 tests (353 − 9 de las pantallas de depuración + 5 nuevos), 0 fallos; lint 0 errores y 9 avisos (se van los 2 `InlinedApi` de depuración). CI en verde. Release firmado con la huella de siempre.
+- **Cambio 1:** `CoreModule.provideClock()` da un reloj que lee `ZoneId.systemDefault()` en cada `getZone()`. Lo prueba `CoreModuleTest`.
+- **Desvío aceptado: `timeannouncer/AnnouncerScheduler.kt`.** Cambiar solo el reloj no bastaba, y el PR arregla dos casos más:
+  - El último objetivo se guarda como `Instant`. Antes era hora local: tras pasar a una zona más al oeste, el planificador se quedaba callado tantas horas como la diferencia.
+  - Si la zona cambia durante la última espera, recalcula en vez de decir la hora de la zona vieja.
+  - La pausa, la alineación y las reglas 1–8 no cambian.
+  - 3 tests nuevos; al quitar cada arreglo falla su test.
+- **Cambios 2 y 3:** borrados `app/src/debug/**` y sus 2 tests (no queda ninguna referencia en el código ni en Gradle). `awaitUntil` pasa a 20 s.
+
+**Limitaciones conocidas** (no bloquean; quedan para la v2)
+- **Atrasar la hora a mano** (misma zona, con la hora automática quitada), con música y la app viva:
+  - Alineado: calla hasta que se alcanza el último objetivo ya anunciado.
+  - No alineado: la cuenta de música usa la hora del sistema, así que no cuenta lo que se atrasó. Adelantarla, en cambio, adelanta un anuncio.
+  - Viene de T3, no lo introduce el PR #23.
+  - Se arregla solo al pausar y reanudar, al cambiar un ajuste del anuncio o cuando se alcanza esa hora.
+  - Arreglo completo, para la v2: descartar el último objetivo si queda más de 60 s en el futuro (alineado) y contar la música con un reloj monótono (`SystemClock.elapsedRealtime`, no alineado).
+- **Fin del horario de verano** (solo en zonas con horario de verano): en modo alineado no se repiten los anuncios de la hora que se repite; ese día calla como mucho una hora. Viene de T3.
+- **Cambio de zona en los 30 s anteriores a un anuncio alineado:** si ese instante también es múltiplo en la zona nueva, ese anuncio se salta y suena el siguiente.
 
 **Quedan para la v2** (no bloquean)
 - `android.disallowKotlinSourceSets=false`, hasta subir AGP o KSP.
@@ -311,9 +331,9 @@ Sobre `main` `705fa44` (T1–T5, PR #20, PR #21 y PR #19), 2026-11-27. Veredicto
 - CA-R.8 con Toast.
 - Añadir `assembleRelease` sin firmar al CI.
 
-**Prueba final del dueño:** `docs/PRUEBA-FINAL.md`, 30 pasos con el APK release (instalación, permisos, biblioteca, reproducción y notificación, playlists, Decir la hora y los 9 puntos de R8). Recoge también las pruebas pendientes de T2, T3, T4 y T5. El paso 30 (zona horaria) espera al cambio 1.
+**Prueba final del dueño:** `docs/PRUEBA-FINAL.md`, 30 pasos con el APK release (instalación, permisos, biblioteca, reproducción y notificación, playlists, Decir la hora y los 9 puntos de R8). Recoge también las pruebas pendientes de T2, T3, T4 y T5. Se hace con el APK regenerado tras el merge del PR #23.
 
-**Ramas remotas que sobran:** `feat/T2-player`, `feat/T3-hora`, `feat/T5-ui`, `fix/T3-voz`, `feat/release-signing` y las `docs/auditoria-*` ya mergeadas.
+**Ramas remotas que sobran:** `feat/T2-player`, `feat/T3-hora`, `feat/T5-ui`, `fix/T3-voz`, `feat/release-signing`, `fix/auditoria-final` (tras el merge) y las `docs/auditoria-*` ya mergeadas.
 
 ## Decisiones del dueño
 
