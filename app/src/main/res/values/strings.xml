@@ -133,7 +133,7 @@
         <item quantity="other">%1$d minutos</item>
     </plurals>
     <string name="announcer_interval_custom">Personalizado</string>
-    <string name="announcer_interval_custom_range">Minutos (5–180)</string>
+    <string name="announcer_interval_custom_range">Minutos (1–180)</string>
     <string name="announcer_interval_value">%1$d min</string>
     <string name="announcer_interval_less">Menos minutos</string>
     <string name="announcer_interval_more">Más minutos</string>
