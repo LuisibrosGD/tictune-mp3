@@ -7,6 +7,7 @@ import app.tictune.core.model.AnnouncerStatus
 import app.tictune.core.model.TtsState
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -51,8 +52,11 @@ internal class AnnouncerScheduler(
     private var loopJob: Job? = null
     private var started = false
 
-    /** Último objetivo ya resuelto: el despertar nunca puede volver a caer en él. */
-    private var lastTarget: LocalDateTime? = null
+    /**
+     * Último objetivo ya resuelto: el despertar nunca puede volver a caer en él. Se guarda como
+     * instante porque su hora local deja de valer si cambia la zona.
+     */
+    private var lastTarget: Instant? = null
 
     fun start() {
         if (started) return
@@ -125,11 +129,13 @@ internal class AnnouncerScheduler(
         while (currentCoroutineContext().isActive) {
             if (!settings.enabled || !playbackStatusSource.isPlaying.value) return
 
+            val zone = clock.zone
             val target = computeTarget()
             _nextAnnouncementAt.value = target
             publishStatus()
 
-            val waitMs = Duration.between(clock.instant(), target.atZone(clock.zone).toInstant()).toMillis()
+            val targetInstant = target.atZone(zone).toInstant()
+            val waitMs = Duration.between(clock.instant(), targetInstant).toMillis()
             if (waitMs > MAX_WAIT_MS) {
                 // Regla 6: espera como máximo 30 s y recalcula con el reloj en cada despertar.
                 delay(MAX_WAIT_MS)
@@ -139,9 +145,12 @@ internal class AnnouncerScheduler(
                 delay(waitMs)
             }
 
-            val lateMs = Duration.between(target.atZone(clock.zone).toInstant(), clock.instant()).toMillis()
+            // Regla 6: si la zona cambió durante la espera, el objetivo era de la zona anterior.
+            if (clock.zone != zone) continue
+
+            val lateMs = Duration.between(targetInstant, clock.instant()).toMillis()
             // El objetivo queda consumido aunque el anuncio se salte.
-            lastTarget = target
+            lastTarget = targetInstant
             if (lateMs > LATE_TOLERANCE_MS) {
                 // Regla 6: más de 60 s tarde (dispositivo dormido) → se salta ese anuncio.
                 if (!settings.alignToClock) {
@@ -174,7 +183,7 @@ internal class AnnouncerScheduler(
         val now = LocalDateTime.now(clock)
         if (settings.alignToClock) {
             val candidate = nextAligned(now, settings.intervalMinutes)
-            val last = lastTarget
+            val last = lastTarget?.let { LocalDateTime.ofInstant(it, clock.zone) }
             return if (last != null && candidate <= last) {
                 nextAligned(last, settings.intervalMinutes)
             } else {
