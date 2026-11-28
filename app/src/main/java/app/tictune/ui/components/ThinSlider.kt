@@ -15,12 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * Deslizador del Figma: pista de 4 dp y pulgar redondo. Con [thumbVisible] en `false` (la barra del
- * reproductor en reposo) la pista llega de borde a borde.
- */
+/** Deslizador del Figma: pista de 4 dp y pulgar redondo. [height] es el alto que responde al dedo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThinSlider(
@@ -30,8 +28,8 @@ fun ThinSlider(
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     enabled: Boolean = true,
-    thumbVisible: Boolean = true,
     inactiveColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    height: Dp = 20.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val activeColor = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)
@@ -48,8 +46,8 @@ fun ThinSlider(
             // Estrecho para no recortar la pista; el círculo se dibuja centrado encima.
             Box(
                 Modifier
-                    .size(width = 2.dp, height = 20.dp)
-                    .drawBehind { if (thumbVisible) drawCircle(activeColor, radius = 8.dp.toPx()) },
+                    .size(width = 2.dp, height = height)
+                    .drawBehind { drawCircle(activeColor, radius = 8.dp.toPx()) },
             )
         },
         track = {

@@ -33,9 +33,6 @@ data object Search
 data object Player
 
 @Serializable
-data object Queue
-
-@Serializable
 data object Settings
 
 @Serializable
