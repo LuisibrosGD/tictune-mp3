@@ -473,6 +473,134 @@ class AnnouncerSchedulerTest {
         assertTrue(f.speaker.said.single() in timePhrases(LocalTime.of(8, 22)))
     }
 
+    @Test
+    fun `alineado a 1 min anuncia cada minuto en punto`() = runTest {
+        val f = fixture(
+            this,
+            AnnouncerSettings(enabled = true, intervalMinutes = 1, alignToClock = true),
+            wall = LocalDateTime.of(2026, 11, 27, 10, 7, 20),
+        )
+
+        f.playing.setPlaying(true)
+        runCurrent()
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 8), f.scheduler.next())
+
+        // 10:07:20 -> 10:08:00
+        advanceTimeBy(40_000L)
+        runCurrent()
+        for (minute in 9..11) {
+            assertEquals(LocalDateTime.of(2026, 11, 27, 10, minute), f.scheduler.next())
+            f.speaker.speaking = false
+            advanceTimeBy(60_000L)
+            runCurrent()
+        }
+
+        assertEquals(4, f.speaker.said.size)
+        f.speaker.said.forEachIndexed { index, phrase ->
+            assertTrue(phrase, phrase in timePhrases(LocalTime.of(10, 8 + index)))
+        }
+    }
+
+    @Test
+    fun `no alineado a 1 min anuncia cada minuto de musica`() = runTest {
+        val f = fixture(
+            this,
+            AnnouncerSettings(enabled = true, intervalMinutes = 1, alignToClock = false),
+            wall = LocalDateTime.of(2026, 11, 27, 10, 7, 20),
+        )
+
+        f.playing.setPlaying(true)
+        runCurrent()
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 8, 20), f.scheduler.next())
+
+        advanceTimeBy(59_999L)
+        runCurrent()
+        assertTrue(f.speaker.said.isEmpty())
+
+        advanceTimeBy(1L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 9, 20), f.scheduler.next())
+
+        f.speaker.speaking = false
+        advanceTimeBy(60_000L)
+        runCurrent()
+        assertEquals(2, f.speaker.said.size)
+        assertTrue(f.speaker.said.last() in timePhrases(LocalTime.of(10, 9)))
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 10, 20), f.scheduler.next())
+    }
+
+    @Test
+    fun `no alineado a 1 min la pausa congela los segundos que faltan`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 1, alignToClock = false))
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(40_000L)
+        f.playing.setPlaying(false)
+        runCurrent()
+        assertNull(f.scheduler.next())
+
+        advanceTimeBy(5 * 60_000L)
+        f.playing.setPlaying(true)
+        runCurrent()
+        // 10:07:00 + 40 s sonando + 5 min en pausa = 10:12:40; faltan 20 s.
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 13), f.scheduler.next())
+        assertTrue(f.speaker.said.isEmpty())
+
+        advanceTimeBy(20_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+    }
+
+    @Test
+    fun `alineado a 1 min un anuncio que dura mas de lo que queda salta el siguiente`() = runTest {
+        val f = fixture(
+            this,
+            AnnouncerSettings(enabled = true, intervalMinutes = 1, alignToClock = true),
+            wall = LocalDateTime.of(2026, 11, 27, 10, 7, 55),
+        )
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(5_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+
+        // La voz sigue ocupada a las 10:09: ese anuncio se pierde, no se encola ni se solapa.
+        advanceTimeBy(60_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 10), f.scheduler.next())
+
+        // Al quedar libre no se recupera el perdido.
+        f.speaker.speaking = false
+        advanceTimeBy(30_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+
+        advanceTimeBy(30_000L)
+        runCurrent()
+        assertEquals(2, f.speaker.said.size)
+        assertTrue(f.speaker.said.last() in timePhrases(LocalTime.of(10, 10)))
+    }
+
+    @Test
+    fun `no alineado a 1 min un anuncio saltado por solape vuelve a contar el minuto entero`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 1, alignToClock = false))
+        f.speaker.speaking = true
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(60_000L)
+        runCurrent()
+
+        assertTrue(f.speaker.said.isEmpty())
+        assertEquals(LocalDateTime.of(2026, 11, 27, 10, 9), f.scheduler.next())
+
+        f.speaker.speaking = false
+        advanceTimeBy(60_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+    }
+
     private fun hourText(hour: Int, minute: Int): String =
         timePhrases(LocalTime.of(hour, minute)).first()
 }

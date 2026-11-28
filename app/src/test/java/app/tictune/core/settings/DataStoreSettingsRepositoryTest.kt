@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import app.tictune.BuildConfig
 import app.tictune.core.model.AppPalette
 import app.tictune.core.model.SongSort
 import app.tictune.core.model.ThemeMode
@@ -89,13 +88,11 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun `updateAnnouncer recorta intervalo volumen y ducking`() = runTest {
-        val minInterval = if (BuildConfig.DEBUG) 1 else 5
-
         repository.updateAnnouncer {
             it.copy(intervalMinutes = 0, voiceVolume = 2.0f, musicDuckLevel = 0.0f)
         }
         val clampedLow = repository.settings.first().announcer
-        assertEquals(minInterval, clampedLow.intervalMinutes)
+        assertEquals(1, clampedLow.intervalMinutes)
         assertEquals(1.0f, clampedLow.voiceVolume, 0.0001f)
         assertEquals(0.1f, clampedLow.musicDuckLevel, 0.0001f)
 
@@ -125,8 +122,6 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun `valores guardados fuera de rango se recortan al leer`() = runTest {
-        val minInterval = if (BuildConfig.DEBUG) 1 else 5
-
         dataStore.edit { prefs ->
             prefs[SettingsKeys.ANNOUNCER_INTERVAL] = 999
             prefs[SettingsKeys.ANNOUNCER_VOICE_VOLUME] = 3.0f
@@ -143,9 +138,21 @@ class DataStoreSettingsRepositoryTest {
             prefs[SettingsKeys.ANNOUNCER_DUCK_LEVEL] = 0.95f
         }
         val low = repository.settings.first().announcer
-        assertEquals(minInterval, low.intervalMinutes)
+        assertEquals(1, low.intervalMinutes)
         assertEquals(0.1f, low.voiceVolume, 0.0001f)
         assertEquals(0.8f, low.musicDuckLevel, 0.0001f)
+
+        dataStore.edit { prefs -> prefs[SettingsKeys.ANNOUNCER_INTERVAL] = -15 }
+        assertEquals(1, repository.settings.first().announcer.intervalMinutes)
+    }
+
+    @Test
+    fun `el intervalo de 1 minuto y los intermedios se guardan tal cual`() = runTest {
+        listOf(1, 2, 7, 179, 180).forEach { minutes ->
+            repository.updateAnnouncer { it.copy(intervalMinutes = minutes) }
+
+            assertEquals(minutes, repository.settings.first().announcer.intervalMinutes)
+        }
     }
 
     @Test

@@ -36,17 +36,14 @@ import app.tictune.R
 
 private val Presets = listOf(15, 30, 60)
 
-/** Contenido de la hoja «Intervalo» (Figma 58:2): 15, 30, 60 o un selector de 5 a 180. */
+/** Contenido de la hoja «Intervalo» (Figma 58:2): 15, 30, 60 o un selector de 1 a 180. */
 @Composable
 fun IntervalOptions(
     minutes: Int,
     onChange: (Int) -> Unit,
-    /** El minuto suelto solo existe en las compilaciones de depuración. */
-    allowOneMinute: Boolean,
 ) {
-    val presets = if (allowOneMinute) listOf(1) + Presets else Presets
-    var customChosen by rememberSaveable { mutableStateOf(minutes !in presets) }
-    val custom = customChosen || minutes !in presets
+    var customChosen by rememberSaveable { mutableStateOf(minutes !in Presets) }
+    val custom = customChosen || minutes !in Presets
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
@@ -58,7 +55,7 @@ fun IntervalOptions(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
         Column(Modifier.selectableGroup()) {
-            presets.forEach { preset ->
+            Presets.forEach { preset ->
                 RadioRow(
                     label = pluralStringResource(R.plurals.minutes, preset, preset),
                     selected = !custom && minutes == preset,

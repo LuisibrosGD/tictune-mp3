@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import app.tictune.BuildConfig
 import app.tictune.core.contract.SettingsRepository
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.AppPalette
@@ -25,8 +24,6 @@ import kotlinx.coroutines.flow.map
 class DataStoreSettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository {
-
-    private val minIntervalMinutes: Int = if (BuildConfig.DEBUG) 1 else 5
 
     override val settings: Flow<AppSettings> = dataStore.data
         .catch { error ->
@@ -68,7 +65,7 @@ class DataStoreSettingsRepository @Inject constructor(
     }
 
     private fun clamp(settings: AnnouncerSettings): AnnouncerSettings = settings.copy(
-        intervalMinutes = settings.intervalMinutes.coerceIn(minIntervalMinutes, 180),
+        intervalMinutes = settings.intervalMinutes.coerceIn(1, 180),
         voiceVolume = settings.voiceVolume.coerceIn(0.1f, 1.0f),
         musicDuckLevel = settings.musicDuckLevel.coerceIn(0.1f, 0.8f),
     )

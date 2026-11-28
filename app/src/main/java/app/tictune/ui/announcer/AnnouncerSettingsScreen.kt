@@ -55,7 +55,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.tictune.BuildConfig
 import app.tictune.R
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.TtsVoice
@@ -202,7 +201,6 @@ fun AnnouncerSettingsScreen(state: AnnouncerSettingsUiState, actions: AnnouncerA
                 IntervalOptions(
                     minutes = settings.intervalMinutes,
                     onChange = actions.onIntervalChange,
-                    allowOneMinute = BuildConfig.DEBUG,
                 )
             }
         }

@@ -64,7 +64,7 @@ data class PlaybackState(
 
 data class AnnouncerSettings(
     val enabled: Boolean = false,
-    val intervalMinutes: Int = 30,       // 5..180 (1 permitido solo en builds debug)
+    val intervalMinutes: Int = 30,       // 1..180
     val alignToClock: Boolean = true,
     val voiceVolume: Float = 1.0f,       // 0.1..1.0
     val musicDuckLevel: Float = 0.3f,    // 0.1..0.8 · volumen relativo de la música mientras habla

@@ -474,7 +474,7 @@ class ContentScreensTest {
     @Test
     fun `el selector personalizado solo funciona al elegir Personalizado`() {
         var minutes by mutableStateOf(30)
-        show { IntervalOptions(minutes, onChange = { minutes = it }, allowOneMinute = false) }
+        show { IntervalOptions(minutes, onChange = { minutes = it }) }
 
         compose.onNodeWithContentDescription("Más minutos").assertIsNotEnabled()
         compose.onNodeWithText("Personalizado").performClick()
