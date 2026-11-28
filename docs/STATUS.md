@@ -12,7 +12,7 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T3 TimeAnnouncer | Command Code (arreglos de la ronda 1: Claude Sonnet) | Hecha | [PR #16](https://github.com/LuisibrosGD/tictune-mp3/pull/16), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27). Resueltos los 3 bloqueantes: avisos del TTS procesados en el hilo principal y frase marcada antes de hablar (B1), vuelta a la voz por defecto (B2) y `stop()` sin uso (B3). También los 6 menores; 221 tests en total. Command Code se quedó sin créditos a mitad de los arreglos y Claude Sonnet los terminó. Desvíos y pendientes abajo, en "T3 · desvíos aceptados", "T3 · prueba del dueño" y "T3 · pendientes para Fase 4"; la rama remota `feat/T3-hora` sobra |
 | T4 Biblioteca + playlists | Command Code | Hecha | [PR #9](https://github.com/LuisibrosGD/tictune-mp3/pull/9), mergeado el 2026-11-27. Aprobado en la ronda 2 (2026-11-27): los 3 bloqueantes (índices visibles en `moveSong`/`insertSong`, reconsulta antes del escaneo en `rescan`, disco y pista desde `TRACK`) y las 6 observaciones menores, resueltos; 77 tests. La prueba del dueño (CA-L.2, CA-L.3/CA-12.2) espera a T5 en `main`. Desvíos y pendientes abajo, en "T4 · desvíos aceptados" y "T4 · pendientes para T5" |
 | T5 UI | Claude Sonnet | Hecha | [PR #15](https://github.com/LuisibrosGD/tictune-mp3/pull/15), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27), tras el rebase sobre `main` con T3: los 7 puntos del rebase y las 5 observaciones de la ronda 1, resueltos; el reloj de P9 y P11 usan el `DefaultTimeAnnouncer` real; 342 tests en total (121 de `ui`). Con el PR #15 en `main`, la **Fase 3c está lista para la prueba del dueño** con el icono TicTune (guía en el cuerpo del PR #15). Desvíos, prueba y pendientes abajo, en "T5 · desvíos aceptados", "T5 · prueba del dueño" y "T5 · pendientes para Fase 4". Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
-| Fase 4: auditoría final + APK | Claude / Command Code | En curso | Empieza con T1–T5 en `main` y la prueba del dueño de la Fase 3c hecha (o sus fallos en ramas `fix/…`). Hecho: arreglo de la voz `fix/T3-voz`, [PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20), aprobado en la ronda 1 (2026-11-27) y listo para merge; ver "Fase 4 · voz al volver a la app". Falta: (1) auditoría final de Claude sobre `main` (checklist §3.1 completa, todos los CA, desvíos provisionales y pendientes de Fase 4 de abajo, quitar las pantallas de depuración de T2 y T3); (2) firma del release de Command Code en `feat/release-signing` (PLAN Fase 4), que Claude audita volviendo a correr `assembleRelease` y `apksigner verify`; (3) el dueño prueba el APK release. La firma del APK pasó de Qoder a Command Code el 2026-11-27 |
+| Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final: CAMBIOS (3) | Hechos y en `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final sobre `705fa44` (2026-11-27): **CAMBIOS**, 3 pequeños y sin tocar contratos (zona horaria, quitar las pantallas de depuración, un test inestable); ver "Fase 4 · auditoría final". El APK release `C:\Users\USER\.tictune\TicTune-1.0.0.apk` de `705fa44` está verificado (huella de `docs/RELEASE.md`). Falta: (1) rama `fix/…` con los 3 cambios y su ronda 2; (2) regenerar el APK; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` (puede empezar ya con el APK actual, salvo el paso 30) |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
 
@@ -269,7 +269,7 @@ No bloquearon la aprobación del PR #15.
 
 ## Fase 4 · voz al volver a la app (PR #20)
 
-[PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20), rama `fix/T3-voz`, aprobado por el Auditor en la ronda 1 (2026-11-27); listo para merge. Resuelve el pendiente 1 de "T5 · pendientes para Fase 4". 353 tests (342 + 11), lint con los mismos 11 avisos.
+[PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20), rama `fix/T3-voz`, aprobado por el Auditor en la ronda 1 (2026-11-27) y mergeado el mismo día. Resuelve el pendiente 1 de "T5 · pendientes para Fase 4". 353 tests (342 + 11), lint con los mismos 11 avisos.
 
 - **Recomprobación:** mientras `ttsState` sea `NO_SPANISH_VOICE` o `ERROR`, cada vez que una pantalla de TicTune vuelve al frente, `TtsSpeaker.recheckVoice()` apaga el motor (`shutdown()`) y crea otro. El estado no cambia hasta que el motor nuevo avisa (sin parpadeo en el chip ni en P11), y un motor descartado que avisa tarde se ignora. Con `READY` o `INITIALIZING` no hace nada, así que no toca una frase en curso ni el ducking (solo se habla en `READY`). `stop()` cancela la escucha. Pasa a SPEC §5.2.
 - **`<queries>` con `android.intent.action.TTS_SERVICE`** en el manifiesto: la documentación de `TextToSpeech` lo pide con `targetSdk` ≥ 30. `TtsManifestTest` lo comprueba sobre el manifiesto fusionado.
@@ -287,6 +287,33 @@ No bloquearon la aprobación del PR #15.
 **Limitaciones conocidas** (no bloquean; la SPEC solo pide la comprobación al iniciar)
 - Si la descarga de la voz termina con TicTune ya en primer plano, no se nota hasta la siguiente vuelta al frente (la fila 12 lo dice).
 - Si se borra la voz con el estado en `READY`, no se detecta hasta que el servicio se vuelve a crear: los anuncios fallan en silencio (el foco se abandona en `onError`) y el chip no avisa.
+
+## Fase 4 · auditoría final
+
+Sobre `main` `705fa44` (T1–T5, PR #20, PR #21 y PR #19), 2026-11-27. Veredicto: **CAMBIOS**.
+
+- **Build:** `./gradlew clean assembleDebug test lintDebug assembleRelease` en verde en la 2.ª ejecución: 353 tests, 0 fallos; lint 0 errores y 11 avisos (los de siempre). En la 1.ª falló un test por tiempo (cambio 3). CI de `main` en verde.
+- **Criterios:** los 104 CA tienen código y test, o un paso en `docs/PRUEBA-FINAL.md` (tabla CA → test en el informe de la auditoría). Contratos intactos desde T1, salvo el traslado aceptado de `FakeTimeAnnouncer`. Sin secretos en el repo ni en el historial. Sin coautores, salvo los 3 commits iniciales ya conocidos.
+- **APK release:** el de `C:\Users\USER\.tictune\TicTune-1.0.0.apk` (2026-11-27 22:37) verifica con v2, RSA 4096 y la huella de `docs/RELEASE.md`; es `app.tictune` 1.0.0, sin `debuggable` y con el mismo contenido que `assembleRelease` de `705fa44`.
+
+**Cambios requeridos** (una rama `fix/…` que asigna el coordinador; la ronda 2 revisa solo ese diff)
+1. **Zona horaria** (`core/di/CoreModule.kt:38`): `Clock.systemDefaultZone()` fija la zona al crear el singleton. Tras un cambio de zona con el proceso vivo, los anuncios se alinean y se dicen en la zona vieja. Incumple SPEC §5.1 regla 6. Debe quedar un `Clock` que lea `ZoneId.systemDefault()` en cada `getZone()`, con test que cambie `TimeZone.setDefault`.
+2. **Quitar las pantallas de depuración** de T2 y T3: `app/src/debug/**` y sus tests de `app/src/testDebug/…/player/debug` y `…/timeannouncer/debug`. Lint baja a 9 avisos y el APK release no cambia.
+3. **Test inestable** (`player/PlaybackEngineExoPlayerTest.kt:228`): el límite de 5 s de reloj real de `awaitUntil` falló en frío con la máquina cargada. Subirlo a 20 s.
+
+**Quedan para la v2** (no bloquean)
+- `android.disallowKotlinSourceSets=false`, hasta subir AGP o KSP.
+- Voces sin descargar en la lista.
+- Costuras `public` de `timeannouncer/`.
+- Las 2 limitaciones del PR #20.
+- `Album.artist` en recopilatorios.
+- `songCount` con entradas ocultas.
+- CA-R.8 con Toast.
+- Añadir `assembleRelease` sin firmar al CI.
+
+**Prueba final del dueño:** `docs/PRUEBA-FINAL.md`, 30 pasos con el APK release (instalación, permisos, biblioteca, reproducción y notificación, playlists, Decir la hora y los 9 puntos de R8). Recoge también las pruebas pendientes de T2, T3, T4 y T5. El paso 30 (zona horaria) espera al cambio 1.
+
+**Ramas remotas que sobran:** `feat/T2-player`, `feat/T3-hora`, `feat/T5-ui`, `fix/T3-voz`, `feat/release-signing` y las `docs/auditoria-*` ya mergeadas.
 
 ## Decisiones del dueño
 
