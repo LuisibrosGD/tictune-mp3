@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,9 @@ class AnnouncerSchedulerTest {
         private val scheduler: TestCoroutineScheduler,
         var wall: Instant,
     ) : Clock() {
-        override fun getZone(): ZoneId = ZoneId.of("UTC")
+        var currentZone: ZoneId = ZoneId.of("UTC")
+
+        override fun getZone(): ZoneId = currentZone
 
         override fun withZone(zone: ZoneId): Clock = this
 
@@ -416,6 +419,58 @@ class AnnouncerSchedulerTest {
         runCurrent()
 
         assertNull(f.scheduler.next())
+    }
+
+    @Test
+    fun `regla 6 tras un cambio a una zona mas al oeste anuncia la hora nueva sin quedarse callado`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = true))
+
+        f.playing.setPlaying(true)
+        advanceTimeBy(8 * 60_000L)
+        runCurrent()
+        assertEquals(1, f.speaker.said.size)
+
+        // Justo despues de anunciar las 10:15, el telefono pasa a una zona 2 h atras: son las 08:15.
+        f.speaker.speaking = false
+        f.clock.currentZone = ZoneOffset.ofHours(-2)
+        advanceTimeBy(30_000L)
+        runCurrent()
+        assertEquals(LocalDateTime.of(2026, 11, 27, 8, 30), f.scheduler.next())
+
+        advanceTimeBy(15 * 60_000L)
+        runCurrent()
+        assertEquals(2, f.speaker.said.size)
+        assertTrue(f.speaker.said.last() in timePhrases(LocalTime.of(8, 30)))
+    }
+
+    @Test
+    fun `regla 6 un cambio de zona justo antes del objetivo no dice la hora de la zona vieja`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = true))
+
+        f.playing.setPlaying(true)
+        // 10:14:45, ya en la ultima espera antes de las 10:15.
+        advanceTimeBy(7 * 60_000L + 45_000L)
+        f.clock.currentZone = ZoneOffset.ofHours(-2)
+        advanceTimeBy(15_000L)
+        runCurrent()
+
+        assertTrue(f.speaker.said.isEmpty())
+        assertEquals(LocalDateTime.of(2026, 11, 27, 8, 30), f.scheduler.next())
+    }
+
+    @Test
+    fun `regla 6 en no alineado un cambio de zona justo antes del objetivo dice la hora nueva`() = runTest {
+        val f = fixture(this, AnnouncerSettings(enabled = true, intervalMinutes = 15, alignToClock = false))
+
+        f.playing.setPlaying(true)
+        // 10:21:45, quedan 15 s para completar los 15 minutos de musica.
+        advanceTimeBy(14 * 60_000L + 45_000L)
+        f.clock.currentZone = ZoneOffset.ofHours(-2)
+        advanceTimeBy(15_000L)
+        runCurrent()
+
+        assertEquals(1, f.speaker.said.size)
+        assertTrue(f.speaker.said.single() in timePhrases(LocalTime.of(8, 22)))
     }
 
     private fun hourText(hour: Int, minute: Int): String =
