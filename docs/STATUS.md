@@ -14,10 +14,10 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T5 UI | Claude Sonnet | Hecha | [PR #15](https://github.com/LuisibrosGD/tictune-mp3/pull/15), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27), tras el rebase sobre `main` con T3: los 7 puntos del rebase y las 5 observaciones de la ronda 1, resueltos; el reloj de P9 y P11 usan el `DefaultTimeAnnouncer` real; 342 tests en total (121 de `ui`). Con el PR #15 en `main`, la **Fase 3c está lista para la prueba del dueño** con el icono TicTune (guía en el cuerpo del PR #15). Desvíos, prueba y pendientes abajo, en "T5 · desvíos aceptados", "T5 · prueba del dueño" y "T5 · pendientes para Fase 4". Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
 | Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final **APROBADA** (ronda 2); [PR #23](https://github.com/LuisibrosGD/tictune-mp3/pull/23) listo para merge | En `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final: CAMBIOS en la ronda 1 (zona horaria, pantallas de depuración, test inestable), resueltos en el PR #23 de Claude Sonnet y aprobados en la ronda 2 (2026-11-27); ver "Fase 4 · auditoría final". Falta: (1) mergear el PR #23 y después este PR de docs; (2) regenerar `C:\Users\USER\.tictune\TicTune-1.0.0.apk` desde `main` y verificar la huella; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` |
 
-| v1.1: docs | Claude Opus | En revisión | Rama `docs/v1.1`: SPEC v1.1, PLAN §5, este estado y `docs/AGENTS-SKILLS.md` |
-| v1.1 A: intervalo desde 1 min + versión 1.1.0 | Claude Sonnet | En curso | Rama `feat/v1.1-intervalo`. CA-11.5, CA-11.6, CA-Q.5 (PLAN §5 A) |
-| v1.1 B: círculo en la barra, sin Cola, selección múltiple | Claude Sonnet | En curso | Rama `feat/v1.1-ui`. CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7 (PLAN §5 B) |
-| v1.1 release 1.1.0 | Claude Sonnet / Claude Opus | Pendiente | Tras mergear A y B: `C:\Users\USER\.tictune\TicTune-1.1.0.apk`, misma huella, se instala encima de la 1.0.0 (PLAN §5, CA-Q.5) |
+| v1.1: docs | Claude Opus | Hecha | [PR #24](https://github.com/LuisibrosGD/tictune-mp3/pull/24), mergeado: SPEC v1.1, PLAN §5, este estado y `docs/AGENTS-SKILLS.md` |
+| v1.1 A: intervalo desde 1 min + versión 1.1.0 | Claude Sonnet | **APROBADA** (ronda 1), lista para merge | [PR #25](https://github.com/LuisibrosGD/tictune-mp3/pull/25) (`feat/v1.1-intervalo` @ `c3f7b34`). CA-11.5, CA-11.6, CA-Q.5. Ver «v1.1 · auditoría» abajo |
+| v1.1 B: círculo en la barra, sin Cola, selección múltiple | Claude Sonnet | **APROBADA** (ronda 1), lista para merge | [PR #26](https://github.com/LuisibrosGD/tictune-mp3/pull/26) (`feat/v1.1-ui` @ `bb2902c`). CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7. Ver «v1.1 · auditoría» abajo |
+| v1.1 release 1.1.0 | Claude Sonnet / Claude Opus | Pendiente | Tras mergear A y B: `C:\Users\USER\.tictune\TicTune-1.1.0.apk`, misma huella, se instala encima de la 1.0.0 (PLAN §5, CA-Q.5). Después, prueba del dueño con las listas de los PR #25 y #26 |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
 
@@ -290,6 +290,39 @@ No bloquearon la aprobación del PR #15.
 **Limitaciones conocidas** (no bloquean; la SPEC solo pide la comprobación al iniciar)
 - Si la descarga de la voz termina con TicTune ya en primer plano, no se nota hasta la siguiente vuelta al frente (la fila 12 lo dice).
 - Si se borra la voz con el estado en `READY`, no se detecta hasta que el servicio se vuelve a crear: los anuncios fallan en silencio (el foco se abandona en `onError`) y el chip no avisa.
+
+## v1.1 · auditoría
+
+2026-11-28, ronda 1 de las dos tareas. Las dos quedan **APROBADAS**.
+
+**A · [PR #25](https://github.com/LuisibrosGD/tictune-mp3/pull/25)** (`c3f7b34`)
+- **Build:** `./gradlew assembleDebug test lintDebug assembleRelease` en verde: 361 tests, 0 fallos; lint con 0 errores y los 9 avisos de siempre. CI en verde.
+- **Release:** `aapt` da `versionCode='2' versionName='1.1.0'`; la huella SHA-256 es la de `docs/RELEASE.md`.
+- **CA-11.5:** serie 1..9 y luego 10..180 de 5 en 5, con vecinos y topes. Los tests recorren la serie entera en los dos sentidos.
+- **CA-11.6:** `coerceIn(1, 180)` al guardar y al leer, sin `BuildConfig`.
+- **CA-Q.5:** Acerca de lee `BuildConfig.VERSION_NAME`.
+- **Desvíos aceptados:**
+  - Tests nuevos en `timeannouncer/` para 1 min (alineado, no alineado, pausa y solape), sin tocar producción.
+  - Una línea de `testDebug/.../ui/ContentScreensTest.kt` (de B) para quitar `allowOneMinute`.
+
+**B · [PR #26](https://github.com/LuisibrosGD/tictune-mp3/pull/26)** (`bb2902c`)
+- **Build:** `./gradlew assembleDebug test lintDebug assembleRelease` en verde: 381 tests, 0 fallos; lint con 0 errores y 9 avisos. CI en verde.
+- **Contratos:** `core/**` no cambia; `addSongs(playlistId, songIds)` ya admitía un lote. Todo lo cambiado está en `ui/**`, `strings.xml` y tests de `ui`.
+- **CA-9.1 y CA-9.7:** círculo siempre visible y 48 dp de alto táctil. La barra se deshabilita con duración 0 y el lector de pantalla dice «0:50 de 3:20». `seekTo` se llama una vez al soltar o al tocar la pista. Lo prueba `PlayerSeekBarTest`.
+- **CA-9.8:** fuera la ruta `Queue`, `ui/queue/**`, su test y los textos. No queda ninguna referencia. Los tests de arrastre pasan al detalle de playlist. Un test comprueba que P9 no tiene «Cola».
+- **CA-S.1 a CA-S.7:** la selección vive en el `SavedStateHandle` de `SongMenuViewModel`. Hay tests de ViewModel y de Compose con Robolectric en las cuatro pantallas, más uno de rotación con la actividad recreada y uno de la háptica.
+  - Al salir de la pantalla la selección se descarta; al rotar, no.
+  - Las canciones que desaparecen de la lista salen de la selección.
+  - Se agrega con un solo `addSongs` y en el orden visible.
+  - El detalle de playlist y P9 no cambian.
+- **Interpretación aceptada (CA-S.4):** si se agrega **una** sola canción desde el modo selección, el aviso es el de la v1 («Agregada a «X»» / «Ya estaba en «X»»), como dice PLAN §5 B paso 4. «Se agregaron N…» sale con dos o más.
+- **Decisión de diseño aceptada:** en el modo selección no se resalta la canción que suena; se resaltan las marcadas.
+
+**Compatibilidad A + B:** el merge local de las dos ramas entra sin conflictos y la línea de `ContentScreensTest.kt` de A se conserva. `./gradlew assembleDebug test lintDebug assembleRelease` en verde con 393 tests (361 + 32), 0 fallos y lint con 9 avisos. Se pueden mergear en cualquier orden; la segunda debería rebasar y pasar el CI.
+
+**Observaciones no bloqueantes**
+- En los topes 1 y 180, − y + siguen habilitados aunque no hacen nada (A).
+- `test` solo corre la variante debug; sigue en la lista de la v2 añadir `assembleRelease` al CI.
 
 ## Fase 4 · auditoría final
 
