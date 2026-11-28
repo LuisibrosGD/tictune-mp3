@@ -77,7 +77,7 @@ La primera vez, **desinstala antes la versión debug**: tiene otra firma y Andro
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install "$env:USERPROFILE\.tictune\TicTune-1.0.0.apk"
 ```
 
-El release no lleva las pantallas de depuración ni el intervalo de anuncio de 1 minuto (mínimo 5).
+El release no admite el intervalo de anuncio de 1 minuto (el mínimo es 5); la versión debug sí.
 
 ## R8 (minify y shrinkResources)
 
