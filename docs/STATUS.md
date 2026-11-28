@@ -15,9 +15,10 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final **APROBADA** (ronda 2); [PR #23](https://github.com/LuisibrosGD/tictune-mp3/pull/23) listo para merge | En `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final: CAMBIOS en la ronda 1 (zona horaria, pantallas de depuración, test inestable), resueltos en el PR #23 de Claude Sonnet y aprobados en la ronda 2 (2026-11-27); ver "Fase 4 · auditoría final". Falta: (1) mergear el PR #23 y después este PR de docs; (2) regenerar `C:\Users\USER\.tictune\TicTune-1.0.0.apk` desde `main` y verificar la huella; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` |
 
 | v1.1: docs | Claude Opus | Hecha | [PR #24](https://github.com/LuisibrosGD/tictune-mp3/pull/24), mergeado: SPEC v1.1, PLAN §5, este estado y `docs/AGENTS-SKILLS.md` |
-| v1.1 A: intervalo desde 1 min + versión 1.1.0 | Claude Sonnet | **APROBADA** (ronda 1), lista para merge | [PR #25](https://github.com/LuisibrosGD/tictune-mp3/pull/25) (`feat/v1.1-intervalo` @ `c3f7b34`). CA-11.5, CA-11.6, CA-Q.5. Ver «v1.1 · auditoría» abajo |
-| v1.1 B: círculo en la barra, sin Cola, selección múltiple | Claude Sonnet | **APROBADA** (ronda 1), lista para merge | [PR #26](https://github.com/LuisibrosGD/tictune-mp3/pull/26) (`feat/v1.1-ui` @ `bb2902c`). CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7. Ver «v1.1 · auditoría» abajo |
-| v1.1 release 1.1.0 | Claude Sonnet / Claude Opus | Pendiente | Tras mergear A y B: `C:\Users\USER\.tictune\TicTune-1.1.0.apk`, misma huella, se instala encima de la 1.0.0 (PLAN §5, CA-Q.5). Después, prueba del dueño con las listas de los PR #25 y #26 |
+| v1.1 A: intervalo desde 1 min + versión 1.1.0 | Claude Sonnet | Hecha | [PR #25](https://github.com/LuisibrosGD/tictune-mp3/pull/25), mergeado el 2026-11-28. Aprobada en la ronda 1. CA-11.5, CA-11.6, CA-Q.5. Ver «v1.1 · auditoría» abajo |
+| v1.1 B: círculo en la barra, sin Cola, selección múltiple | Claude Sonnet | Hecha | [PR #26](https://github.com/LuisibrosGD/tictune-mp3/pull/26), mergeado el 2026-11-28. Aprobada en la ronda 1. CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7. Ver «v1.1 · auditoría» abajo |
+| v1.1 release 1.1.0 | Claude Sonnet / Claude Opus | Hecha | `C:\Users\USER\.tictune\TicTune-1.1.0.apk` (2026-11-28 00:32, tras el merge de A y B): `versionCode='2' versionName='1.1.0'` y la huella de `docs/RELEASE.md` (comprobado el 2026-11-28). En su prueba, el dueño reportó carátulas repetidas: lo arregla la v1.1.1 |
+| v1.1.1: carátula por canción | Claude Sonnet | **APROBADA** (ronda 1), lista para merge | [PR #28](https://github.com/LuisibrosGD/tictune-mp3/pull/28) (`fix/caratula-por-cancion` @ `b7af690`). `Song.artworkUri` pasa a `audio/media/{id}/albumart`; versión 1.1.1 (`versionCode 3`). CA-2.1, CA-13.1, CA-Q.5. Ver «v1.1.1 · auditoría» abajo. Falta: mergear el PR #28 y después este PR de docs, generar `C:\Users\USER\.tictune\TicTune-1.1.1.apk` desde `main` con la huella de siempre, y la prueba del dueño con la lista del PR #28 |
 
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
 
@@ -28,7 +29,7 @@ Desde el 2026-11-27, para la v1.1 (modelos y skills en `docs/AGENTS-SKILLS.md`):
 | Agente | Tareas |
 |---|---|
 | Claude Opus 5.5 (`claude-opus-5-5`, esfuerzo medio) | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) | Todo el código: v1.1 A y B y el APK 1.1.0 |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) | Todo el código: v1.1 A y B, el APK 1.1.0 y la v1.1.1 |
 | El dueño | Prueba la app en su teléfono con el APK de cada PR y dice qué falta (PLAN §1 regla 9, §3.3) |
 
 En la v1, Qoder hizo T1; Antigravity, T2; Command Code, el Figma, T4 y T3. Los tres salen del equipo.
@@ -290,6 +291,24 @@ No bloquearon la aprobación del PR #15.
 **Limitaciones conocidas** (no bloquean; la SPEC solo pide la comprobación al iniciar)
 - Si la descarga de la voz termina con TicTune ya en primer plano, no se nota hasta la siguiente vuelta al frente (la fila 12 lo dice).
 - Si se borra la voz con el estado en `READY`, no se detecta hasta que el servicio se vuelve a crear: los anuncios fallan en silencio (el foco se abandona en `onError`) y el chip no avisa.
+
+## v1.1.1 · auditoría
+
+2026-11-28, ronda 1 del [PR #28](https://github.com/LuisibrosGD/tictune-mp3/pull/28) (`b7af690`): **APROBADO**.
+
+- **Causa:** `Song.artworkUri` usaba `audio/albumart/{albumId}`. MediaStore genera una sola imagen por `albumId`, sacada de un solo archivo, y junta en un `albumId` canciones de discos distintos (sin etiqueta de álbum, el álbum es la carpeta). En la notificación, esa URI además pisaba la imagen embebida que lee ExoPlayer. VLC lee la imagen de cada archivo; por eso allí se veían bien.
+- **Cambio:** `Song.artworkUri` = `audio/media/{id}/albumart` (`library/MediaStoreMapper.kt`). `Album.artworkUri` sigue en `audio/albumart/{albumId}`, ahora construida en `MediaStoreLibraryRepository`. Player y UI no cambian. SPEC §3.3 y §3.5 actualizados.
+- **Test de reproducción:** con los tests del PR y el código de `main` fallan 5 tests de `library`, entre ellos `dos canciones del mismo albumId no comparten la URI de la caratula`. Con el PR pasan.
+- **Build:** `./gradlew clean test assembleRelease lintDebug` en verde: 395 tests, 0 fallos; lint con 0 errores y los 9 avisos de siempre. CI en verde.
+- **Release:** `aapt` da `versionCode='3' versionName='1.1.1'`, sin `debuggable`; la huella SHA-256 es la de `docs/RELEASE.md`. Se instala encima de la 1.1.0.
+- **Coil y Media3:** las dos abren la URI nueva igual que la vieja (`ContentResolver.openAssetFileDescriptor` u `openTypedAssetFileDescriptor`). MediaProvider de Android 10+ resuelve la ruta por canción con la miniatura de ese archivo. No probado en dispositivo.
+- **Desvíos aceptados:**
+  - `core/model/Models.kt` (congelado): solo el comentario de `Song.artworkUri`, igual que en SPEC §3.3. Ninguna firma cambia.
+  - `app/build.gradle.kts`: solo `versionCode` y `versionName`.
+- **Límites** (SPEC §3.5): en Android 9 o anterior el bug sigue (el dueño tiene Android 15); una canción sin imagen embebida muestra el jpg/png de su carpeta o el marcador; la tarjeta de un álbum que junta canciones distintas muestra una sola imagen.
+- **Observaciones no bloqueantes:**
+  - `core/fake/FakeLibraryRepository.kt` (congelado) sigue con la URI de álbum en sus canciones de ejemplo. Solo afecta a previews y tests con el fake.
+  - En la prueba del dueño, mirar la fluidez al desplazar la lista: ahora se pide una miniatura por canción (CA-2.6).
 
 ## v1.1 · auditoría
 

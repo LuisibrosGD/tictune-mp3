@@ -1,4 +1,4 @@
-# TicTune · Especificación v1.1
+# TicTune · Especificación v1.1.1
 
 Fuente: plan aprobado por el dueño (Fase 0). Lo que el plan ya decidió no se reabre aquí. Este documento lo mantiene el Auditor (Claude). Si una tarea necesita cambiar un contrato o un criterio, lo propone en su PR y el Auditor actualiza este archivo; ningún ejecutor lo edita.
 
@@ -8,6 +8,8 @@ Fuente: plan aprobado por el dueño (Fase 0). Lo que el plan ya decidió no se r
 3. **Sin botón Cola**: se quita el botón de P9 y la pantalla P10, que queda inalcanzable (CA-9.8).
 4. **Selección múltiple de canciones** (mantener pulsado) para agregarlas de una vez a una playlist nueva o existente (P6, §4.2 «Selección múltiple», CA-S.1 a CA-S.7).
 5. Versión **1.1.0** (`versionCode 2`) y APK release nuevo (CA-Q.5).
+
+**v1.1.1 (2026-11-28).** Arreglo: varias canciones mostraban la misma carátula. La carátula de cada canción se pide **por archivo** y no por álbum (§3.3, §3.5). Versión **1.1.1** (`versionCode 3`, CA-Q.5). Lo cambiado lleva la marca *(v1.1.1)*.
 
 Convenciones: **DEBE** = obligatorio y se audita. **CA-x.y** = criterio de aceptación verificable. Todo el texto visible de la app está en español (sin otros idiomas en la v1).
 
@@ -144,7 +146,7 @@ data class Song(
     val albumId: Long,
     val durationMs: Long,
     val uri: String,           // content://media/external/audio/media/{id}
-    val artworkUri: String?,   // carátula del álbum o null
+    val artworkUri: String?,   // carátula de esta canción (…/audio/media/{id}/albumart) o null
     val trackNumber: Int?,
     val dateAddedEpochSec: Long,
     val folder: String,        // ruta relativa, p. ej. "Music/Rock/"
@@ -337,7 +339,15 @@ interface TimeAnnouncer {
 
   La atenuación va en su **propia línea de ganancia** (`player.volume = duckGain`), nunca en el volumen del sistema. Toda orden de reproducir (UI, notificación, auriculares) pide el foco antes; si se niega, no suena.
 - **T3, frase sobre la música:** pide `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` con `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE / CONTENT_TYPE_SPEECH`, habla y lo abandona en `onDone`, `onError` o `onStop` (y como seguridad a los 15 s). Esa petición hace que el `AudioFocusController` de T2 reciba `LOSS_TRANSIENT_CAN_DUCK` y baje la música; al abandonarla recibe `GAIN` y la sube. Así el mismo ajuste "cuánto baja la música" vale para TicTune y para avisos de otras apps (GPS).
-- **Carátulas:** `artworkUri` = `content://media/external/audio/albumart/{albumId}`; Coil muestra un marcador (icono de nota sobre `surfaceVariant`) si no carga.
+- **Carátulas** *(v1.1.1)*:
+  - `Song.artworkUri` = `content://media/external/audio/media/{id}/albumart`: la miniatura que MediaStore saca **de ese archivo**. Nunca es `null` en la biblioteca real. La usan las filas de canciones, el mini‑player, el reproductor, el menú por canción y la notificación (`MediaItem.setArtworkUri`).
+  - `Album.artworkUri` = `content://media/external/audio/albumart/{albumId}`, o `null` si no hay `albumId`. La usan la tarjeta y la cabecera del detalle de álbum.
+  - No se usa la URI del álbum para las canciones: MediaStore genera una sola imagen por `albumId`, sacada de un solo archivo, y junta en un `albumId` canciones de discos distintos (sin etiqueta de álbum, el álbum es el nombre de la carpeta). Por eso varias canciones mostraban la misma carátula.
+  - Coil muestra un marcador (icono de nota sobre `surfaceVariant`) si no carga.
+  - **Límites:**
+    - **Android 9 o anterior:** MediaStore prueba primero la carátula del álbum también en la ruta por canción, así que allí canciones de un mismo `albumId` pueden seguir compartiendo carátula. Arreglarlo pediría leer la imagen embebida (`MediaMetadataRetriever.embeddedPicture`) con un `Fetcher` de Coil y un `BitmapLoader` de Media3; queda fuera de la v1.1.1.
+    - **Canción sin imagen embebida:** muestra el jpg/png de su carpeta, si lo hay (el mismo para todas las canciones de esa carpeta; Android no lo busca en `Download`), o el marcador. No hereda la imagen de otra pista de su álbum.
+    - La tarjeta de un álbum que junta canciones distintas (p. ej. «Download») muestra una sola imagen.
 - **Notificación (T2):** `DefaultMediaNotificationProvider` de Media3, icono pequeño `R.drawable.ic_notification` (lo crea T1), `setSessionActivity` abre `MainActivity` con el extra `open_player = true`.
 - **Edge‑to‑edge:** obligatorio (targetSdk ≥ 35). Las pantallas respetan `WindowInsets`.
 
@@ -515,7 +525,7 @@ Se quitó con el botón Cola de P9, porque quedaba inalcanzable. Los CA-10.1 a C
 - **CA-11.6** *(v1.1)* `DataStoreSettingsRepository` recorta el intervalo a **1..180 en todos los builds**: 1 se guarda como 1 (antes, en release, 5), 0 da 1 y 999 da 180, tanto al guardar como al leer. Ya no depende de `BuildConfig.DEBUG`. Con 1 min alineado y música sonando, anuncia cada minuto en punto.
 
 #### P12 · Ajustes generales
-- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), **Paleta** junto a Tema (Cobre / Menta / Índigo, selección única; cada opción con una muestra de sus colores que no depende de la paleta activa), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName` ("1.1.0" desde la v1.1), "Hecho con Media3 y Jetpack Compose").
+- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), **Paleta** junto a Tema (Cobre / Menta / Índigo, selección única; cada opción con una muestra de sus colores que no depende de la paleta activa), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName` ("1.1.1" desde la v1.1.1), "Hecho con Media3 y Jetpack Compose").
 - **CA-12.1** Cambiar el tema se aplica al instante en toda la app y persiste.
 - **CA-12.2** Excluir una carpeta quita sus canciones de Canciones, Álbumes, Artistas, Buscar y de los detalles; volver a incluirla las devuelve.
 - **CA-12.3** Reescanear muestra el progreso y luego la lista actualizada.
@@ -697,4 +707,4 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 - **CA-Q.2** Sin `GlobalScope`, sin `runBlocking` en código de la app, sin `!!` sobre datos de MediaStore.
 - **CA-Q.3** Sin código comentado, TODOs sin dueño ni clases sin uso. Los fakes de `core/fake` se aceptan porque los usan previews y tests.
 - **CA-Q.4** El APK de release se construye con `./gradlew assembleRelease` y la firma local (PLAN › Fase 4).
-- **CA-Q.5** *(v1.1)* `versionCode 2` y `versionName "1.1.0"`. Acerca de muestra 1.1.0. El APK release se firma con la misma llave (la huella de `docs/RELEASE.md`), así que se instala encima de la 1.0.0 y conserva las playlists y los ajustes.
+- **CA-Q.5** *(v1.1.1)* `versionCode 3` y `versionName "1.1.1"`. Acerca de muestra 1.1.1. El APK release se firma con la misma llave (la huella de `docs/RELEASE.md`), así que se instala encima de la 1.1.0 (y de la 1.0.0) y conserva las playlists y los ajustes. En la v1.1 era `versionCode 2` y `versionName "1.1.0"`.
