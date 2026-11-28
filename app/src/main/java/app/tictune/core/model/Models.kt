@@ -9,7 +9,7 @@ data class Song(
     val albumId: Long,
     val durationMs: Long,
     val uri: String,           // content://media/external/audio/media/{id}
-    val artworkUri: String?,   // carátula del álbum o null
+    val artworkUri: String?,   // carátula de esta canción (…/audio/media/{id}/albumart) o null
     val trackNumber: Int?,
     val dateAddedEpochSec: Long,
     val folder: String,        // ruta relativa, p. ej. "Music/Rock/"

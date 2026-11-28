@@ -148,7 +148,9 @@ class MediaStoreLibraryRepository @Inject constructor(
                     id = albumId,
                     title = group.first().song.album,
                     artist = group.first().song.artist,
-                    artworkUri = group.first().song.artworkUri,
+                    artworkUri = albumId.takeIf { it > 0 }?.let {
+                        "content://media/external/audio/albumart/$it"
+                    },
                     songCount = group.size,
                     year = group.firstNotNullOfOrNull { it.year },
                 )

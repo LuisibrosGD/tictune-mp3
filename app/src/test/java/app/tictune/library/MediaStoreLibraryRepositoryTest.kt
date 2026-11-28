@@ -67,6 +67,25 @@ class MediaStoreLibraryRepositoryTest {
     }
 
     @Test
+    fun `un album sin id de MediaStore no tiene caratula`() = runTest {
+        val sinAlbum = track(
+            id = 1,
+            title = "Suelta",
+            artist = "Trío",
+            artistId = 3,
+            album = "Álbum desconocido",
+            albumId = 0,
+            folder = "Music/",
+            trackNumber = null,
+            dateAdded = 0,
+            year = null,
+        )
+        val (repository, _, _) = createRepository(tracks = listOf(sinAlbum))
+
+        assertNull(repository.observeAlbums().first().single().artworkUri)
+    }
+
+    @Test
     fun `observeAlbum devuelve un album o null`() = runTest {
         val (repository, _, _) = createRepository()
 
@@ -404,7 +423,7 @@ private fun track(
         albumId = albumId,
         durationMs = 200_000,
         uri = "content://media/external/audio/media/$id",
-        artworkUri = "content://media/external/audio/albumart/$albumId",
+        artworkUri = "content://media/external/audio/media/$id/albumart",
         trackNumber = trackNumber,
         dateAddedEpochSec = dateAdded,
         folder = folder,
