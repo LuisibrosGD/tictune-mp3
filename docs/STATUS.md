@@ -14,21 +14,24 @@ Lo actualiza el Auditor (Claude). Cada agente debe releerlo antes de trabajar.
 | T5 UI | Claude Sonnet | Hecha | [PR #15](https://github.com/LuisibrosGD/tictune-mp3/pull/15), mergeado el 2026-11-27. Aprobada en la ronda 2 (2026-11-27), tras el rebase sobre `main` con T3: los 7 puntos del rebase y las 5 observaciones de la ronda 1, resueltos; el reloj de P9 y P11 usan el `DefaultTimeAnnouncer` real; 342 tests en total (121 de `ui`). Con el PR #15 en `main`, la **Fase 3c está lista para la prueba del dueño** con el icono TicTune (guía en el cuerpo del PR #15). Desvíos, prueba y pendientes abajo, en "T5 · desvíos aceptados", "T5 · prueba del dueño" y "T5 · pendientes para Fase 4". Pasó de Antigravity (sin cuota unos 7 días) a Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) el 2026-11-27 |
 | Fase 4: auditoría final + APK | Claude / Claude Sonnet | Auditoría final **APROBADA** (ronda 2); [PR #23](https://github.com/LuisibrosGD/tictune-mp3/pull/23) listo para merge | En `main` (`705fa44`): arreglo de la voz ([PR #20](https://github.com/LuisibrosGD/tictune-mp3/pull/20)) y firma del release con R8 ([PR #19](https://github.com/LuisibrosGD/tictune-mp3/pull/19), aprobado en la ronda 1; lo hizo Claude Sonnet en vez de Command Code). Auditoría final: CAMBIOS en la ronda 1 (zona horaria, pantallas de depuración, test inestable), resueltos en el PR #23 de Claude Sonnet y aprobados en la ronda 2 (2026-11-27); ver "Fase 4 · auditoría final". Falta: (1) mergear el PR #23 y después este PR de docs; (2) regenerar `C:\Users\USER\.tictune\TicTune-1.0.0.apk` desde `main` y verificar la huella; (3) **prueba final del dueño** con `docs/PRUEBA-FINAL.md` |
 
+| v1.1: docs | Claude Opus | En revisión | Rama `docs/v1.1`: SPEC v1.1, PLAN §5, este estado y `docs/AGENTS-SKILLS.md` |
+| v1.1 A: intervalo desde 1 min + versión 1.1.0 | Claude Sonnet | En curso | Rama `feat/v1.1-intervalo`. CA-11.5, CA-11.6, CA-Q.5 (PLAN §5 A) |
+| v1.1 B: círculo en la barra, sin Cola, selección múltiple | Claude Sonnet | En curso | Rama `feat/v1.1-ui`. CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7 (PLAN §5 B) |
+| v1.1 release 1.1.0 | Claude Sonnet / Claude Opus | Pendiente | Tras mergear A y B: `C:\Users\USER\.tictune\TicTune-1.1.0.apk`, misma huella, se instala encima de la 1.0.0 (PLAN §5, CA-Q.5) |
+
 Figma: https://www.figma.com/design/KnW6xrlkxDpx70dK54zwra (file key `KnW6xrlkxDpx70dK54zwra`)
 
 ## Equipo
 
-Desde el 2026-11-27 (modelos y skills en `docs/AGENTS-SKILLS.md`):
+Desde el 2026-11-27, para la v1.1 (modelos y skills en `docs/AGENTS-SKILLS.md`):
 
 | Agente | Tareas |
 |---|---|
-| Claude | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
-| Command Code | Figma (Fase 2), T4, T3, firma del APK (Fase 4) |
-| Claude Sonnet | Arreglos de la ronda 2 de T2 y de la ronda 1 de T3, T5 |
-| Antigravity | T2 (sin cuota unos 7 días desde el 2026-11-27) |
+| Claude Opus 5.5 (`claude-opus-5-5`, esfuerzo medio) | Auditor: SPEC, PLAN, auditorías y `docs/STATUS.md` |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) | Todo el código: v1.1 A y B y el APK 1.1.0 |
 | El dueño | Prueba la app en su teléfono con el APK de cada PR y dice qué falta (PLAN §1 regla 9, §3.3) |
 
-Qoder hizo T1 y salió del equipo.
+En la v1, Qoder hizo T1; Antigravity, T2; Command Code, el Figma, T4 y T3. Los tres salen del equipo.
 
 ## Figma · ids para T1 y T5
 
@@ -337,6 +340,7 @@ Sobre `main` `705fa44` (T1–T5, PR #20, PR #21 y PR #19), 2026-11-27. Ronda 1: 
 
 ## Decisiones del dueño
 
+- **2026-11-27 · v1.1:** tras probar la 1.0.0, el dueño pide intervalo de Decir la hora desde 1 minuto (Personalizado 1–180; presets 15/30/60), círculo arrastrable en la barra de progreso de P9, quitar el botón Cola (y P10, que queda inalcanzable), selección múltiple de canciones para agregarlas de una vez a una playlist nueva o existente, y versión 1.1.0 (`versionCode 2`) con APK release nuevo. Equipo: Claude Sonnet 5.5 para todo el código y Claude Opus 5.5 para planificar y auditar, los dos con esfuerzo medio; Command Code, Antigravity y Qoder fuera. Ver SPEC «v1.1» y PLAN §5.
 - **2026-11-27 · T5 a Claude Sonnet:** Antigravity se queda sin cuota (~7 días). Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio) ejecuta T5, además de los arreglos de T2 que ya hizo; las skills de T5 pasan a Sonnet. Reparto de la 3c: T3 Command Code, T5 Claude Sonnet. Claude Opus sigue solo planificando y auditando. Ver PLAN §0 y `docs/AGENTS-SKILLS.md`.
 - **2026-11-27 · Equipo y pruebas:** Qoder sale del equipo (demasiado lento). T2 pasa a Antigravity (Fase 3b, en paralelo con T4) y T3 y la firma del APK pasan a Command Code (T3 en Fase 3c, en paralelo con T5). Los agentes ya no prueban en emulador: el dueño prueba la app en su teléfono y dice qué falta; los tests unitarios siguen. Ver PLAN §0, §1 regla 9 y §3.3.
 - **2026-11-26 · Paletas:** las 3 paletas de Figma (Cobre, Menta, Índigo) van dentro de la app y el usuario elige una en Ajustes generales (P12), junto a Tema; por defecto Cobre; sin color dinámico. El Figma se diseña solo con Cobre (variables Claro/Oscuro); T1 toma los hex de Menta e Índigo de la página Paletas. Ver SPEC §3.3, §4.2 (CA-12.4), §5.4 y PLAN T1/T5 y §4.
