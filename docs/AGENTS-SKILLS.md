@@ -1,21 +1,22 @@
 # Agentes, modelos y skills de TicTune
 
-Las skills están instaladas en el repo (`.agents/skills`, `.claude/skills`, `.commandcode/skills`), así que cada worktree las trae. Claude Sonnet las lee de `.claude/skills`; Antigravity, de `.agents/skills`. `.qoder/skills` queda de cuando Qoder estaba en el equipo (hizo T1); ya nadie la usa.
+Equipo desde el 2026-11-27 (v1.1): dos modelos de Claude, los dos con esfuerzo medio. Command Code, Antigravity y Qoder ya no están en el equipo.
+
+Las skills están instaladas en el repo y cada worktree las trae. Claude las lee de `.claude/skills`. `.agents/skills`, `.commandcode/skills` y `.qoder/skills` quedan de los agentes que salieron; ya nadie las usa.
 
 | Agente | Modelo · esfuerzo | Rol | Skills que debe usar |
 |---|---|---|---|
-| Claude (Arquitecto/Auditor) | claude-opus-5-5 · high | SPEC, PLAN, auditorías | `code-review`, `android-development` (para auditar arquitectura), `mobile-android-design` (para auditar Figma/UI) |
-| Command Code | deepseek/deepseek-v4.1-flash · max | Figma (Fase 2), T4 biblioteca + playlists, T3 TimeAnnouncer, firma del APK (Fase 4) | Fase 2: `figma-generate-design`, `mobile-android-design` · T4: `android-data-layer`, `tdd` · T3: `tdd`, `media-playback-footguns`, `android-development` · Fase 4: `android-development` |
-| Claude Sonnet (ejecutor) | claude-sonnet-5-5 · medium | Arreglos de la ronda 2 de T2, T5 UI en Compose | T2: `media-playback-footguns`, `android-development`, `tdd` · T5: `mobile-android-design`, `android-development` |
-| Antigravity | gemini-4-hydrogen-high | T2 player (hecha; sin cuota hasta ~2026-12-04) | T2: `media-playback-footguns`, `android-development`, `tdd` |
+| Claude Opus (Arquitecto/Auditor) | claude-opus-5-5 · medium | SPEC, PLAN, STATUS y auditorías | `code-review`, `android-development` (para auditar arquitectura), `mobile-android-design` (para auditar la UI) |
+| Claude Sonnet (ejecutor) | claude-sonnet-5-5 · medium | Todo el código: v1.1 A, v1.1 B, APK release y los arreglos que pidan el Auditor o el dueño | A (intervalo y versión): `android-development`, `tdd` · B (UI): `mobile-android-design`, `android-development`, `tdd` · Player o anuncio, si hiciera falta: `media-playback-footguns` · Datos: `android-data-layer` |
 
-Reparto de la Fase 3c: T3 Command Code, T5 Claude Sonnet. Claude Opus sigue solo planificando y auditando.
+Reparto de la v1.1 (PLAN §5): dos sesiones de Claude Sonnet en paralelo, A en `feat/v1.1-intervalo` y B en `feat/v1.1-ui`. Claude Opus solo planifica y audita; no escribe código de la app.
 
 Por qué encajan:
-- **Antigravity · T2:** `media-playback-footguns` cubre lo difícil de T2 (foco de audio, atenuación, cola con aleatorio, ciclo de vida del servicio); `android-development` da la estructura con Hilt; `tdd` para la cola, los índices y `AudioFocusController`.
-- **Claude Sonnet · T5:** `mobile-android-design` para llevar el Figma aprobado a Compose con Material 3 (tokens, componentes, estados, previews claro/oscuro); `android-development` para el patrón `XRoute`/`XScreen`/`XViewModel` con Hilt que ya usa la base.
-- **Command Code · T3:** casi toda T3 es lógica pura con reglas (frases, horario, temporizador), así que `tdd` va primero, como ya hace en T4. `media-playback-footguns` sirve para el foco transitorio con atenuación del TTS y `android-development` para el `@Singleton` con Hilt y el ciclo de vida de `TextToSpeech`.
-- **Command Code · Fase 4:** `android-development` para `signingConfigs` y las reglas de R8.
+- **Sonnet · A:** casi todo es lógica pura con reglas (serie del selector, recorte en DataStore), así que va con `tdd`; `android-development` para no salirse del patrón de `core/settings` y `ui/announcer`.
+- **Sonnet · B:** `mobile-android-design` para la barra contextual, las filas marcadas y el círculo de la barra con Material 3 y los tokens que ya hay; `android-development` para el estado de la selección en el ViewModel con Hilt; `tdd` para la selección y los textos del Snackbar.
+- **Opus · auditoría:** `code-review` para revisar contra la SPEC y las reglas del PLAN.
+
+En la v1: Qoder hizo T1, Antigravity T2, y Command Code el Figma, T4 y T3. Claude Sonnet hizo T5, los arreglos de T2 y T3 y la firma del APK.
 
 Ningún agente prueba en emulador: el dueño prueba la app en su teléfono (PLAN §1 regla 9).
 

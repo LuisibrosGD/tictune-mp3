@@ -1,6 +1,13 @@
-# TicTune · Especificación v1
+# TicTune · Especificación v1.1
 
 Fuente: plan aprobado por el dueño (Fase 0). Lo que el plan ya decidió no se reabre aquí. Este documento lo mantiene el Auditor (Claude). Si una tarea necesita cambiar un contrato o un criterio, lo propone en su PR y el Auditor actualiza este archivo; ningún ejecutor lo edita.
+
+**v1.1 (2026-11-27).** El dueño probó la 1.0.0 y pidió cuatro cambios, más la versión nueva. Lo nuevo o cambiado lleva la marca *(v1.1)*:
+1. Intervalo de Decir la hora desde **1 minuto** en todos los builds (P11, §5.4, CA-11.5, CA-11.6).
+2. **Círculo arrastrable** en la barra de progreso del Reproductor completo (P9, CA-9.1, CA-9.7).
+3. **Sin botón Cola**: se quita el botón de P9 y la pantalla P10, que queda inalcanzable (CA-9.8).
+4. **Selección múltiple de canciones** (mantener pulsado) para agregarlas de una vez a una playlist nueva o existente (P6, §4.2 «Selección múltiple», CA-S.1 a CA-S.7).
+5. Versión **1.1.0** (`versionCode 2`) y APK release nuevo (CA-Q.5).
 
 Convenciones: **DEBE** = obligatorio y se audita. **CA-x.y** = criterio de aceptación verificable. Todo el texto visible de la app está en español (sin otros idiomas en la v1).
 
@@ -12,9 +19,9 @@ Convenciones: **DEBE** = obligatorio y se audita. **CA-x.y** = criterio de acept
 
 **Alcance v1**
 - Biblioteca de archivos de audio locales (MediaStore): canciones, álbumes y artistas, con búsqueda.
-- Reproductor con cola, aleatorio y repetir (apagado / todo / una), mini‑player, notificación y controles en pantalla de bloqueo (Media3).
-- Playlists propias (Room): crear, renombrar, eliminar, agregar, quitar y reordenar.
-- **Decir la hora**: intervalo configurable, alineado o no al reloj, solo mientras suena música, con ducking.
+- Reproductor con cola (interna; desde la v1.1 no hay pantalla para verla ni editarla), aleatorio y repetir (apagado / todo / una), mini‑player, notificación y controles en pantalla de bloqueo (Media3).
+- Playlists propias (Room): crear, renombrar, eliminar, agregar (una canción o varias a la vez, v1.1), quitar y reordenar.
+- **Decir la hora**: intervalo configurable (1 a 180 min), alineado o no al reloj, solo mientras suena música, con ducking.
 - Ajustes: tema (claro / oscuro / sistema), carpetas excluidas, reescanear y acerca de.
 - Entrega: **un APK** firmado localmente para el teléfono del dueño.
 
@@ -192,7 +199,7 @@ data class PlaybackState(
 
 data class AnnouncerSettings(
     val enabled: Boolean = false,
-    val intervalMinutes: Int = 30,       // 5..180 (1 permitido solo en builds debug)
+    val intervalMinutes: Int = 30,       // 1..180
     val alignToClock: Boolean = true,
     val voiceVolume: Float = 1.0f,       // 0.1..1.0
     val musicDuckLevel: Float = 0.3f,    // 0.1..0.8 · volumen relativo de la música mientras habla
@@ -218,6 +225,8 @@ data class AnnouncerStatus(
     val ttsState: TtsState = TtsState.INITIALIZING,
 )
 ```
+
+*(v1.1)* El comentario de `intervalMinutes` pasa de `5..180 (1 permitido solo en builds debug)` a `1..180`. Es el único cambio en `core/model` y lo hace la tarea A de la v1.1 (PLAN §5); no cambia ninguna firma. `core/contract` no cambia: `moveQueueItem` y `removeQueueItem` siguen en `PlayerController` aunque la UI ya no los use.
 
 ### 3.4 Contratos (`core/contract`)
 
@@ -345,21 +354,22 @@ Shell = TopAppBar [Buscar] [Ajustes] + contenido de la pestaña + Mini‑player 
   Álbumes ► Detalle de álbum        Artistas ► Detalle de artista ► Detalle de álbum
   Playlists ► Detalle de playlist (modo edición)
   Buscar ► Detalle de álbum / artista
-  Mini‑player ► Reproductor completo ► Cola
-                                    └► Ajustes › Decir la hora (indicador del reloj)
+  Mini‑player ► Reproductor completo ► Ajustes › Decir la hora (indicador del reloj)
   Ajustes generales ► Ajustes › Decir la hora
 Hojas: "Agregar a playlist", "Nueva playlist" (diálogo), menú por canción
+Modo selección (v1.1): Canciones, Detalle de álbum, Detalle de artista y Buscar (sección Canciones) ► "Agregar a playlist"
 ```
 
-Rutas tipadas (`ui/navigation/Routes.kt`): `Permissions`, `Songs`, `Albums`, `AlbumDetail(albumId)`, `Artists`, `ArtistDetail(artistId)`, `Playlists`, `PlaylistDetail(playlistId)`, `Search`, `Player`, `Queue`, `Settings`, `AnnouncerSettings`, `ExcludedFolders`.
+Rutas tipadas (`ui/navigation/Routes.kt`): `Permissions`, `Songs`, `Albums`, `AlbumDetail(albumId)`, `Artists`, `ArtistDetail(artistId)`, `Playlists`, `PlaylistDetail(playlistId)`, `Search`, `Player`, `Settings`, `AnnouncerSettings`, `ExcludedFolders`. *(v1.1)* La ruta `Queue` se elimina.
 
 Reglas generales:
 - La pestaña seleccionada y su pila se conservan al cambiar de pestaña (`saveState`/`restoreState`).
 - "Atrás" en una pestaña raíz distinta de Canciones vuelve a Canciones; en Canciones sale de la app.
-- El mini‑player solo aparece si `playbackState.currentSong != null` y nunca en Permisos, Reproductor, Cola ni Ajustes.
+- El mini‑player solo aparece si `playbackState.currentSong != null` y nunca en Permisos, Reproductor ni Ajustes.
 - `Reproductor` entra deslizando desde abajo y se cierra con atrás o deslizando hacia abajo.
 - Tocar una canción en cualquier lista llama a `playSongs(listaVisible, índice)` sin abrir el reproductor.
 - **Menú por canción** (⋮ en cada fila): "Agregar a playlist", "Ir al álbum", "Ir al artista" (y "Quitar de la playlist" dentro de una playlist).
+- **Mantener pulsada** una fila de canción entra en el modo selección (v1.1, ver «Selección múltiple» en §4.2) en las listas que lo tienen.
 - Duraciones como `m:ss` (o `h:mm:ss` si ≥ 1 h). Horas en 12 h: `3:30 p. m.`
 - Mensajes breves con `Snackbar`.
 
@@ -381,7 +391,7 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 
 #### P2 · Canciones
 - **Contenido:** lista (`LazyColumn`) con carátula 48 dp, título, artista y duración; botón de orden en la barra (Título · Artista · Recientes); FAB "Aleatorio todo".
-- **Acciones:** tocar fila = reproducir desde esa canción; ⋮ = menú por canción; orden se guarda en `SettingsRepository.setSongSort`; FAB = `playSongs(todas, shuffle = true)`.
+- **Acciones:** tocar fila = reproducir desde esa canción; mantener pulsada = modo selección (v1.1); ⋮ = menú por canción; orden se guarda en `SettingsRepository.setSongSort`; FAB = `playSongs(todas, shuffle = true)`.
 - **Estados:** cargando (indicador mientras no llega la primera emisión o `scanState == SCANNING` con lista vacía); biblioteca vacía ("No encontramos música en tu teléfono", botón **Reescanear**); normal.
 - **CA-2.1** Muestra todas las canciones no excluidas con título, artista, duración y carátula o marcador.
 - **CA-2.2** Los tres órdenes funcionan (Título A→Z sin distinguir tildes, Artista A→Z, Recientes por fecha de alta descendente) y el elegido se mantiene tras cerrar la app.
@@ -422,9 +432,29 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 #### P6 · Agregar a playlist (bottom sheet)
 - **Contenido:** título "Agregar a playlist", fila **Nueva playlist** y la lista de playlists.
 - **Acciones:** tocar una playlist llama a `addSongs` y cierra con Snackbar "Agregada a «Nombre»" o "Ya estaba en «Nombre»" (si devolvió 0). Nueva playlist abre el diálogo, crea y agrega en un paso.
-- **CA-6.1** Se abre desde el menú de cualquier canción (P2, P3, P4, P7, P9 y P10).
+- *(v1.1)* La hoja recibe **una o varias** canciones: desde el menú por canción, una; desde el modo selección, todas las seleccionadas. Con varias, los textos cambian según CA-S.4.
+- **CA-6.1** Se abre desde el menú de cualquier canción (P2, P3, P4, P5, P7 y P9) y desde la barra del modo selección. *(v1.1: P10 ya no existe.)*
 - **CA-6.2** Agregar una canción repetida no la duplica y avisa.
 - **CA-6.3** "Nueva" crea la playlist con la canción ya dentro.
+
+#### Selección múltiple de canciones *(v1.1)*
+Sin frame en el Figma: se dibuja con Material 3 y los componentes y tokens que ya existen (fila de canción, barra superior, bottom sheet P6).
+- **Dónde:** P2 Canciones, detalle de álbum (P3), detalle de artista (P4) y la sección Canciones de P7 Buscar. **No** en el detalle de playlist (P5 ya tiene su modo edición) ni en P9.
+- **Entrar:** mantener pulsada una fila de canción (respuesta háptica `LongPress`). Esa canción queda marcada.
+- **En modo selección:**
+  - Tocar una fila la marca o la desmarca; no reproduce.
+  - Cada fila marcada muestra una casilla marcada y fondo `secondaryContainer`.
+  - Se ocultan el ⋮ de las filas y el FAB "Aleatorio todo". El mini‑player y la NavigationBar se quedan.
+  - La barra superior se cambia por una **barra contextual**: ✕ (salir), "N seleccionadas" ("1 seleccionada"), **Seleccionar todo** (marca todas las canciones de esa lista; en P7, todas las de la sección Canciones, también las que oculta "Ver todo") y **Agregar a playlist** (icono `PlaylistAdd`).
+- **Salir:** ✕, Atrás (sale del modo sin navegar), desmarcar la última, terminar de agregar, o ir a otra pantalla o pestaña (la selección se descarta).
+- **Agregar:** abre P6 con las seleccionadas. Llama **una sola vez** a `addSongs(playlistId, ids)` con los ids **en el orden de la lista visible** (no en el orden en que se tocaron). "Nueva playlist" llama a `create` y luego a `addSongs` con todas.
+- **CA-S.1** En P2, detalle de álbum, detalle de artista y la sección Canciones de P7, mantener pulsada una canción entra en el modo selección con esa canción marcada. Fuera del modo, un toque sigue reproduciendo (CA-2.3, CA-3.3, CA-4.3, CA-7.3).
+- **CA-S.2** En el modo selección, tocar una fila la marca o la desmarca y no reproduce. Las filas marcadas se distinguen y el contador de la barra contextual cambia al momento. El ⋮ y el FAB no se ven.
+- **CA-S.3** La barra contextual tiene ✕, "N seleccionadas", Seleccionar todo y Agregar a playlist, con `contentDescription` en español y áreas táctiles ≥ 48 dp. Las filas en modo selección tienen semántica de casilla (`Role.Checkbox` con su estado). ✕, Atrás y desmarcar la última salen del modo sin navegar.
+- **CA-S.4** Agregar a playlist abre P6. Al elegir una playlist se llama **una vez** a `addSongs` con los ids en el orden visible y sale un Snackbar: "Se agregaron N a «Nombre»" si entraron todas; "Se agregaron N a «Nombre» (M ya estaban)" si entraron algunas; "Ya estaban en «Nombre»" si no entró ninguna (con plurales correctos para 1). Después se sale del modo selección.
+- **CA-S.5** "Nueva playlist" desde el modo selección crea la playlist con **todas** las seleccionadas, en el orden visible, en un paso; Snackbar "Se agregaron N a «Nombre»" y se sale del modo selección. Cancelar el diálogo o cerrar la hoja vuelve al modo selección con la selección intacta.
+- **CA-S.6** La selección se conserva al rotar y al cambiar el tema o la paleta. Si una canción seleccionada desaparece de la lista (archivo borrado, carpeta excluida, otra búsqueda en P7), sale de la selección y el contador se actualiza; si no queda ninguna, se sale del modo.
+- **CA-S.7** En el detalle de playlist y en P9, mantener pulsada una fila no hace nada nuevo: el modo edición de P5 sigue igual (CA-5.3, CA-5.4).
 
 #### P7 · Buscar
 - **Contenido:** campo de texto con foco automático y teclado abierto, botón borrar; resultados en secciones **Canciones**, **Álbumes**, **Artistas** (cada una con máximo 5 y "Ver todo" si hay más; "Ver todo" despliega la sección en la misma pantalla).
@@ -443,7 +473,7 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 - **CA-8.3** La barra de progreso avanza mientras suena y se detiene en pausa.
 
 #### P9 · Reproductor completo
-- **Contenido:** barra con "Bajar" (cerrar) y ⋮ (Agregar a playlist, Ir al álbum, Ir al artista); carátula grande; título y artista; **indicador del reloj**; barra de progreso con tiempo transcurrido y total; fila de controles **aleatorio · anterior · play/pausa · siguiente · repetir**; botón **Cola**.
+- **Contenido:** barra con "Bajar" (cerrar) y ⋮ (Agregar a playlist, Ir al álbum, Ir al artista); carátula grande; título y artista; **indicador del reloj**; barra de progreso con tiempo transcurrido y total; fila de controles **aleatorio · anterior · play/pausa · siguiente · repetir**. *(v1.1)* Sin botón **Cola**.
 - **Indicador del reloj:** chip con icono de reloj y texto según `TimeAnnouncer.status`:
   - activado y sonando: "Próximo anuncio 3:30 p. m."
   - activado y en pausa: "Decir la hora: en pausa"
@@ -451,24 +481,23 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
   - TTS sin voz en español: "Decir la hora: falta la voz" (color de error)
   Un toque abre **Ajustes › Decir la hora**.
 - **Repetir:** el botón cicla apagado → todo → una, con icono distinto en cada estado (`Repeat`, `Repeat` resaltado, `RepeatOne`).
-- **CA-9.1** Mover la barra de progreso salta a esa posición al soltar (no durante el arrastre).
+- **Barra de progreso** *(v1.1)*: lleva un **círculo** (thumb) siempre visible en la posición actual. Se arrastra el círculo o se toca la pista. Durante el arrastre, el círculo y el tiempo transcurrido muestran la posición elegida y las actualizaciones del player no los mueven. Al soltar se llama a `seekTo`. El mini‑player sigue sin círculo (CA-8.3).
+- **CA-9.1** *(cambiado en v1.1)* La barra de progreso muestra un círculo en la posición actual, quieto o sonando. Arrastrarlo, o tocar la pista, lo mueve y el tiempo transcurrido enseña la posición elegida. `seekTo` se llama **una sola vez, al soltar**, nunca durante el arrastre, y la posición que llega del player no hace saltar el círculo mientras se arrastra.
 - **CA-9.2** Anterior a > 3 s reinicia la canción; a ≤ 3 s va a la anterior.
 - **CA-9.3** Aleatorio y repetir cambian de estado al tocarlos y el icono lo muestra; el estado sigue igual tras cerrar y abrir el reproductor.
 - **CA-9.4** Repetir "una" repite la misma canción al terminar; "todo" vuelve a la primera tras la última; "apagado" se detiene tras la última.
 - **CA-9.5** El indicador del reloj muestra los cuatro textos de arriba según el estado y abre Decir la hora.
 - **CA-9.6** La hora del "Próximo anuncio" coincide con la regla de la sección 5.
+- **CA-9.7** *(v1.1)* El círculo tiene un área táctil ≥ 48 dp de alto y la barra tiene `contentDescription` en español ("Posición de la canción") con su semántica de progreso. Con duración 0 o desconocida, la barra está deshabilitada y no llama a `seekTo`.
+- **CA-9.8** *(v1.1)* P9 no tiene botón Cola y ningún sitio de la app abre la cola. Ya no existen la ruta `Queue`, `ui/queue/**`, sus tests ni los textos `player_queue` y `queue_*`. El ⋮ de P9 sigue con Agregar a playlist, Ir al álbum e Ir al artista.
 
-#### P10 · Cola
-- **Contenido:** lista en orden de reproducción con la canción actual resaltada y "Sonando" como etiqueta; asas para arrastrar; deslizar para quitar.
-- **CA-10.1** Tocar una entrada salta a ella (`skipToQueueIndex`).
-- **CA-10.2** Arrastrar reordena; la canción actual sigue sonando sin cortes.
-- **CA-10.3** Deslizar quita la entrada; si es la actual, pasa a la siguiente.
-- **CA-10.4** Con aleatorio activado, la lista muestra el orden real en que van a sonar y el resaltado sigue a la canción actual.
+#### P10 · Cola *(eliminada en v1.1)*
+Se quitó con el botón Cola de P9, porque quedaba inalcanzable. Los CA-10.1 a CA-10.4 se retiran. La cola sigue existiendo dentro del player (T2): `playSongs`, siguiente, anterior, aleatorio y repetir no cambian (CA-R.1 a CA-R.3).
 
 #### P11 · Ajustes › Decir la hora
 - **Contenido (en este orden):**
   1. Interruptor **Decir la hora** para encenderlo y apagarlo (apagado por defecto). La fila **Decir la hora** de P12 tiene el mismo interruptor.
-  2. **Intervalo:** opciones 15 / 30 / 60 min y **Personalizado** (selector de minutos de 5 a 180 en pasos de 5; en builds debug se añade 1 min).
+  2. **Intervalo:** opciones 15 / 30 / 60 min y **Personalizado**. *(v1.1)* El selector va de **1 a 180** en todos los builds, con − y +: de 1 en 1 hasta 10 y de 5 en 5 desde 10 (1, 2, …, 9, 10, 15, 20, …, 180). Rótulo "Minutos (1–180)". Ya no hay preset extra de 1 min en debug.
   3. Interruptor **Alinear al reloj** con la ayuda "Anuncia en horas exactas: en punto, y quince, y treinta…".
   4. Deslizador **Volumen de la voz** (10–100 %).
   5. Deslizador **Bajar la música** (de "un poco" = 0.8 a "mucho" = 0.1; muestra el % del volumen que queda).
@@ -482,9 +511,11 @@ Cada pantalla tiene su frame en Figma con el mismo número (`NN Nombre / Estado 
 - **CA-11.2** Probar dice la hora actual con la voz y el volumen elegidos, aunque no suene música.
 - **CA-11.3** Cambiar intervalo o alineación actualiza "Próximo anuncio" en ≤ 1 s.
 - **CA-11.4** Sin voz en español se ve el aviso e Instalar voz abre el instalador del motor.
+- **CA-11.5** *(v1.1)* Los presets son exactamente 15, 30 y 60 en debug y en release. En Personalizado, + y − recorren 1, 2, …, 9, 10, 15, 20, …, 180 (+ en 180 y − en 1 no cambian nada). Un valor guardado fuera de esa serie va al vecino de la serie: con 12, + da 15 y − da 10. Elegir 1 min funciona también en el APK release.
+- **CA-11.6** *(v1.1)* `DataStoreSettingsRepository` recorta el intervalo a **1..180 en todos los builds**: 1 se guarda como 1 (antes, en release, 5), 0 da 1 y 999 da 180, tanto al guardar como al leer. Ya no depende de `BuildConfig.DEBUG`. Con 1 min alineado y música sonando, anuncia cada minuto en punto.
 
 #### P12 · Ajustes generales
-- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), **Paleta** junto a Tema (Cobre / Menta / Índigo, selección única; cada opción con una muestra de sus colores que no depende de la paleta activa), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName`, "Hecho con Media3 y Jetpack Compose").
+- **Contenido:** **Tema** (Sistema / Claro / Oscuro, selección única), **Paleta** junto a Tema (Cobre / Menta / Índigo, selección única; cada opción con una muestra de sus colores que no depende de la paleta activa), fila **Decir la hora** con su interruptor de encendido/apagado y una flecha que abre P11, **Carpetas excluidas ›** (pantalla con la lista de `observeFolders()` y una casilla por carpeta), **Reescanear biblioteca** (muestra progreso mientras `scanState == SCANNING` y Snackbar al terminar), **Acerca de** (nombre, versión `versionName` ("1.1.0" desde la v1.1), "Hecho con Media3 y Jetpack Compose").
 - **CA-12.1** Cambiar el tema se aplica al instante en toda la app y persiste.
 - **CA-12.2** Excluir una carpeta quita sus canciones de Canciones, Álbumes, Artistas, Buscar y de los detalles; volver a incluirla las devuelve.
 - **CA-12.3** Reescanear muestra el progreso y luego la lista actualizada.
@@ -612,7 +643,7 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 | Clave | Tipo | Defecto | Rango / validación |
 |---|---|---|---|
 | `announcer_enabled` | Boolean | `false` | |
-| `announcer_interval_min` | Int | `30` | 5..180 (1..180 en debug); se recorta al guardar |
+| `announcer_interval_min` | Int | `30` | 1..180 en todos los builds (v1.1); se recorta al guardar y al leer |
 | `announcer_align` | Boolean | `true` | |
 | `announcer_voice_volume` | Float | `1.0` | 0.1..1.0 |
 | `announcer_duck_level` | Float | `0.3` | 0.1..0.8 |
@@ -631,7 +662,7 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 - **CA-T.6** Saltar de canción o buscar dentro de ella no cambia `nextAnnouncementAt`.
 - **CA-T.7** Desactivar el interruptor cancela el próximo anuncio en ≤ 1 s (`nextAnnouncementAt == null`).
 - **CA-T.8** Mientras habla, la música baja a `musicDuckLevel` sin pausarse y vuelve a su nivel en ≤ 500 ms al terminar.
-- **CA-T.9** Con la pantalla apagada y la app en segundo plano, el anuncio llega a su hora (prueba manual con intervalo 1 min en debug).
+- **CA-T.9** Con la pantalla apagada y la app en segundo plano, el anuncio llega a su hora (prueba manual con intervalo de 1 min).
 - **CA-T.10** Una llamada entrante pausa la música (y por tanto los anuncios) y al colgar la reanuda solo si sonaba.
 - **CA-T.11** Sin voz en español no habla, `ttsState == NO_SPANISH_VOICE` y la UI lo muestra (CA-9.5, CA-11.4).
 - **CA-T.12** Un despertar con más de 60 s de retraso salta ese anuncio en vez de decir una hora vieja.
@@ -666,3 +697,4 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 - **CA-Q.2** Sin `GlobalScope`, sin `runBlocking` en código de la app, sin `!!` sobre datos de MediaStore.
 - **CA-Q.3** Sin código comentado, TODOs sin dueño ni clases sin uso. Los fakes de `core/fake` se aceptan porque los usan previews y tests.
 - **CA-Q.4** El APK de release se construye con `./gradlew assembleRelease` y la firma local (PLAN › Fase 4).
+- **CA-Q.5** *(v1.1)* `versionCode 2` y `versionName "1.1.0"`. Acerca de muestra 1.1.0. El APK release se firma con la misma llave (la huella de `docs/RELEASE.md`), así que se instala encima de la 1.0.0 y conserva las playlists y los ajustes.

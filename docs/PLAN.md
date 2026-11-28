@@ -1,6 +1,6 @@
 # TicTune · Plan de tareas
 
-Lo mantiene el Auditor (Claude). Antes de trabajar, cada agente relee `docs/PLAN.md`, `docs/SPEC.md` y `docs/STATUS.md`.
+Lo mantiene el Auditor (Claude Opus). Antes de trabajar, cada agente relee `docs/PLAN.md`, `docs/SPEC.md` y `docs/STATUS.md`.
 
 ## 0. Orden y dependencias
 
@@ -11,9 +11,11 @@ Fase 3a T1 Base (Qoder, hecha)
 Fase 3b T2 Player (Antigravity)  ∥  T4 Biblioteca + playlists (Command Code)   ← dependen de T1
 Fase 3c T3 TimeAnnouncer (Command Code)  ∥  T5 UI (Claude Sonnet)             ← dependen de T2 y T4
 Fase 4  Auditoría final (Claude) + firma del APK (Command Code) + prueba del dueño
+v1.1    A Intervalo + versión (Sonnet)  ∥  B UI (Sonnet) ──► release 1.1.0   ← ver §5
 ```
 
 - **Equipo desde el 2026-11-27:** Qoder sale del equipo. Antigravity hace T2 y luego T5; Command Code hace T4 y luego T3 y la firma del APK. Cada uno empieza su tarea de 3c cuando termina la de 3b y se cumplen las dependencias.
+- **Equipo de la v1.1 (desde el 2026-11-27):** Claude Sonnet 5.5 escribe todo el código y Claude Opus 5.5 planifica y audita, los dos con esfuerzo medio. Command Code, Antigravity y Qoder salen del equipo. Ver §5.
 - **Cambio del 2026-11-27 (Fase 3c):** Antigravity se queda sin cuota unos 7 días. Claude Sonnet 5.5 (`claude-sonnet-5-5`, esfuerzo medio), que ya hizo los arreglos de la ronda 2 de T2, ejecuta T5. Reparto de la 3c: T3 Command Code, T5 Claude Sonnet. Claude Opus sigue solo planificando y auditando.
 
 - Una subfase arranca solo cuando todas sus dependencias están **mergeadas en `main`**.
@@ -257,3 +259,67 @@ Encargo original:
 5. Textos reales en español de SPEC §4.2 (no lorem ipsum), datos de ejemplo verosímiles.
 
 **Entrega:** reporta los nombres e ids de nodo de cada página y frame. El Auditor audita con la checklist §3.1 (puntos 1, 2 y 5 aplican) y anota los ids en `docs/STATUS.md` para T1 y T5.
+
+---
+
+## 5. v1.1 · Cambios pedidos por el dueño tras probar la 1.0.0
+
+Qué cambia: SPEC, párrafo «v1.1» del principio y los CA marcados *(v1.1)*. Equipo desde el 2026-11-27: **Claude Sonnet 5.5** (`claude-sonnet-5-5`, esfuerzo medio) escribe todo el código; **Claude Opus 5.5** (`claude-opus-5-5`, esfuerzo medio) planifica y audita (`docs/AGENTS-SKILLS.md`). Command Code, Antigravity y Qoder ya no están en el equipo.
+
+```
+A  feat/v1.1-intervalo (Sonnet A)  ∥  B  feat/v1.1-ui (Sonnet B)  ∥  docs/v1.1 (Claude Opus)   ← las tres desde main
+Release 1.1.0: APK firmado (Sonnet A) ──► auditoría (Claude Opus) ──► prueba del dueño
+```
+
+- A y B empiezan a la vez desde `main` y no comparten archivos, salvo `res/values/strings.xml`, que se reparten por líneas (abajo).
+- Se mergea primero la que se apruebe primero; la otra hace rebase sobre `main` y vuelve a pasar el build antes de su merge.
+- Reglas del §1 (sin coautores ni firmas en commits y PRs, sin emulador, máximo 2 rondas) y checklist del §3.1, igual que en la v1. **Figma (punto 2):** el Figma no se actualiza para la v1.1. Lo que no cambia se sigue comparando con su frame; lo nuevo (círculo de la barra, barra contextual, filas marcadas) se audita contra Material 3 y los componentes y tokens que ya existen, y el frame de P9 con el botón Cola deja de valer en ese punto.
+
+### A · Intervalo desde 1 minuto y versión 1.1.0 — Claude Sonnet · rama `feat/v1.1-intervalo`
+**Cubre:** CA-11.5, CA-11.6, CA-Q.5 (y que CA-11.1, CA-11.3 y CA-T.2 a CA-T.7 sigan pasando).
+**Skills:** `android-development`, `tdd`.
+
+**Suyos:**
+- `core/settings/DataStoreSettingsRepository.kt` y su test.
+- `core/model/Models.kt`: **solo** el comentario de `intervalMinutes` (`// 1..180`). Excepción aprobada por el Auditor (SPEC §3.3); ninguna firma cambia.
+- `ui/announcer/IntervalSheet.kt`, `ui/announcer/IntervalSteps.kt`, `ui/announcer/AnnouncerSettingsScreen.kt` (solo lo del intervalo) y sus tests en `test/.../ui/announcer/**`.
+- `res/values/strings.xml`: **solo** las líneas `announcer_interval_*`.
+- `app/build.gradle.kts`: **solo** `versionCode = 2` y `versionName = "1.1.0"`.
+
+**No tocar:** el resto de `ui/**` (es de B), `core/contract`, `core/fake` (`FakeSettingsRepository` ya recorta a 1..180), `timeannouncer/**`, `player/**`, manifiesto, catálogo de versiones.
+
+**Pasos (TDD: test primero)**
+1. `DataStoreSettingsRepository`: quitar `minIntervalMinutes` y `BuildConfig.DEBUG`; recortar a `1..180` al guardar y al leer. Tests: 1 se guarda como 1, 0 → 1, 999 → 180, sin ramas por `BuildConfig.DEBUG`.
+2. `IntervalSteps.kt`: serie 1–9 de 1 en 1 y 10–180 de 5 en 5; valor fuera de la serie → vecino (12: + 15, − 10); topes en 1 y 180. Tests de cada caso de CA-11.5.
+3. `IntervalSheet.kt`: quitar `allowOneMinute` y el preset de 1 min; presets 15/30/60; KDoc actualizado. `AnnouncerSettingsScreen.kt` deja de pasar `BuildConfig.DEBUG`.
+4. `strings.xml`: `announcer_interval_custom_range` → "Minutos (1–180)".
+5. Comentario de `Models.kt` y versión 1.1.0 / 2.
+
+**Verificación:** `.\gradlew.bat assembleDebug test lintDebug` en verde, y `.\gradlew.bat assembleRelease` compila. Prueba del dueño: en el APK del PR, Personalizado baja a 1 min; con 1 min, alineado y música sonando, dice la hora cada minuto en punto (CA-11.6, CA-T.9); Acerca de dice 1.1.0.
+
+### B · Barra con círculo, sin Cola y selección múltiple — Claude Sonnet · rama `feat/v1.1-ui`
+**Cubre:** CA-9.1, CA-9.7, CA-9.8, CA-6.1, CA-S.1 a CA-S.7 (y que CA-2.3, CA-3.3, CA-4.3, CA-5.3, CA-5.4, CA-6.2, CA-6.3, CA-7.3, CA-8.3 y CA-G.1 a CA-G.3 sigan pasando).
+**Skills:** `mobile-android-design`, `android-development`, `tdd` (estado de la selección y textos del Snackbar).
+
+**Suyos:** `ui/**` **salvo** `ui/announcer/**`; `res/values/strings.xml` **salvo** las líneas `announcer_interval_*`; drawables de UI; tests en `test/.../ui/**` salvo `ui/announcer/**`.
+**No tocar:** `core/**`, `player/**`, `timeannouncer/**`, `library/**`, `playlists/**`, manifiesto, Gradle. El contrato `PlaylistRepository.addSongs(playlistId, songIds)` ya admite varias canciones: no hace falta cambiar nada fuera de `ui/`.
+
+**Pasos**
+1. **Círculo (P9):** la barra de progreso del reproductor completo muestra siempre el círculo (`ThinSlider` con `thumbVisible = true` o equivalente); estado local de arrastre que congela la posición del player mientras se arrastra; `seekTo` una vez en `onValueChangeFinished`; área táctil ≥ 48 dp, `contentDescription` "Posición de la canción", deshabilitada con duración 0. El mini‑player no cambia.
+2. **Sin Cola:** quitar el botón de P9, la ruta `Queue`, su `composable` y `onQueue`, `ui/queue/**`, `test/.../ui/queue/**` y los textos `player_queue` y `queue_*`. Que no quede código muerto (componentes o funciones que solo usaba la cola). Los métodos de cola de `PlayerController` se quedan en el contrato.
+3. **Selección múltiple:** un estado de selección reutilizable (en `ui/common` o `ui/components`, con `SavedStateHandle` o `rememberSaveable` para sobrevivir a la rotación) y la barra contextual. Conectarlo en P2, detalle de álbum, detalle de artista y la sección Canciones de P7, con pulsación larga (`combinedClickable` + háptica `LongPress`), casilla con `Role.Checkbox` y ocultación del ⋮ y del FAB. Limpiar de la selección los ids que ya no están en la lista.
+4. **P6 con varias canciones:** la hoja «Agregar a playlist» y el diálogo «Nueva playlist» aceptan una lista de ids; un solo `addSongs` en el orden visible; textos de CA-S.4 y CA-S.5 con `plurals`; con una sola canción, los textos de la v1 (CA-6.2, CA-6.3).
+
+**Verificación**
+- `.\gradlew.bat assembleDebug test lintDebug` en verde.
+- Tests de ViewModel con fakes: entrar, marcar, desmarcar la última (sale), Seleccionar todo, limpiar ids que desaparecen, orden visible en `addSongs`, un solo `addSongs` por acción, y los tres textos de CA-S.4 (todas, algunas, ninguna) más CA-S.5.
+- Test de la barra: durante el arrastre no hay `seekTo` y al soltar hay exactamente uno (ViewModel o Compose con Robolectric).
+- Al menos 2 tests de Compose con Robolectric: pulsación larga muestra la barra contextual con "1 seleccionada"; en P9 no hay nodo con el texto o la descripción "Cola".
+- Prueba del dueño (APK del PR): arrastrar el círculo; P9 sin Cola; seleccionar varias canciones en Canciones, en un álbum, en un artista y en Buscar, y agregarlas a una playlist existente (con alguna repetida) y a una nueva; rotar con la selección hecha.
+
+### Release 1.1.0 — Claude Sonnet (el de A) · tras mergear A y B
+1. Desde `main` actualizado, `.\gradlew.bat clean assembleDebug test lintDebug assembleRelease` en verde.
+2. Copiar el APK a `C:\Users\USER\.tictune\TicTune-1.1.0.apk` (`docs/RELEASE.md`) y verificar con `apksigner verify --print-certs` que la huella es la de siempre.
+3. Reportar al coordinador la ruta, la huella y la salida de `aapt dump badging` (`versionCode='2'`, `versionName='1.1.0'`). No hace falta PR si no cambia ningún archivo del repo.
+
+El Auditor comprueba el APK (CA-Q.5) y el dueño lo instala **encima** de la 1.0.0, sin desinstalar: las playlists y los ajustes se conservan.
