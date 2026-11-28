@@ -4,6 +4,7 @@ import android.database.MatrixCursor
 import android.provider.MediaStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,12 +31,22 @@ class MediaStoreMapperTest {
         assertEquals(101L, song.albumId)
         assertEquals(245_000L, song.durationMs)
         assertEquals("content://media/external/audio/media/42", song.uri)
-        assertEquals("content://media/external/audio/albumart/101", song.artworkUri)
+        assertEquals("content://media/external/audio/media/42/albumart", song.artworkUri)
         assertEquals(3, song.trackNumber)
         assertNull(track.discNumber)
         assertEquals(1_700_000_000L, song.dateAddedEpochSec)
         assertEquals("Music/Rock/", song.folder)
         assertEquals(2019, track.year)
+    }
+
+    @Test
+    fun `dos canciones del mismo albumId no comparten la URI de la caratula`() {
+        val songs = read(
+            songRow(id = 1, album = "Download", albumId = 101),
+            songRow(id = 2, album = "Download", albumId = 101),
+        ).map { it.song }
+
+        assertNotEquals(songs[0].artworkUri, songs[1].artworkUri)
     }
 
     @Test
@@ -105,7 +116,7 @@ class MediaStoreMapperTest {
         assertEquals(0L, track.song.artistId)
         assertEquals(MediaStoreMapper.UNKNOWN_ALBUM, track.song.album)
         assertEquals(0L, track.song.albumId)
-        assertNull(track.song.artworkUri)
+        assertEquals("content://media/external/audio/media/42/albumart", track.song.artworkUri)
         assertNull(track.song.trackNumber)
         assertNull(track.year)
         assertEquals(0L, track.song.dateAddedEpochSec)

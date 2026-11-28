@@ -65,9 +65,7 @@ internal object MediaStoreMapper {
                 albumId = albumId,
                 durationMs = durationMs,
                 uri = "content://media/external/audio/media/$id",
-                artworkUri = albumId.takeIf { it > 0 }?.let {
-                    "content://media/external/audio/albumart/$it"
-                },
+                artworkUri = "content://media/external/audio/media/$id/albumart",
                 trackNumber = trackNumber,
                 dateAddedEpochSec = cursor.longOrNull(MediaStore.Audio.Media.DATE_ADDED) ?: 0L,
                 folder = folder(cursor, storageRoot),
