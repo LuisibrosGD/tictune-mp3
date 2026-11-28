@@ -75,6 +75,22 @@ class AnnouncementScheduleTest {
     }
 
     @Test
+    fun `nextAligned a 1 min cae en el siguiente minuto en punto tambien a medianoche`() {
+        assertEquals(
+            LocalDateTime.of(2026, 11, 27, 10, 8),
+            nextAligned(LocalDateTime.of(2026, 11, 27, 10, 7, 59, 999_000_000), intervalMinutes = 1),
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 11, 27, 10, 9),
+            nextAligned(LocalDateTime.of(2026, 11, 27, 10, 8), intervalMinutes = 1),
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 11, 28, 0, 0),
+            nextAligned(LocalDateTime.of(2026, 11, 27, 23, 59), intervalMinutes = 1),
+        )
+    }
+
+    @Test
     fun `nextAligned trunca a segundos`() {
         val next = nextAligned(LocalDateTime.of(2026, 11, 27, 10, 14, 59, 999_000_000), intervalMinutes = 15)
 
