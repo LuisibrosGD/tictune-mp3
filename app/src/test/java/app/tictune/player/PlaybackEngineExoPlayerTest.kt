@@ -226,7 +226,8 @@ class PlaybackEngineExoPlayerTest {
     }
 
     private fun awaitUntil(what: String, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 5_000_000_000L
+        // Holgado a propósito: es ExoPlayer real con reloj real y solo se agota cuando de verdad falla.
+        val deadline = System.nanoTime() + 20_000_000_000L
         while (System.nanoTime() < deadline) {
             idle()
             if (condition()) return
