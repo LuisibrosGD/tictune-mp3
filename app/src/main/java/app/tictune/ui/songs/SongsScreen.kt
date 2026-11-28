@@ -33,13 +33,16 @@ import app.tictune.core.model.Song
 import app.tictune.core.model.SongSort
 import app.tictune.ui.components.EmptyLibraryState
 import app.tictune.ui.components.LoadingState
+import app.tictune.ui.components.SelectionTopBar
 import app.tictune.ui.components.SongRow
+import app.tictune.ui.components.SongSelection
 import app.tictune.ui.components.TabTopBar
 import app.tictune.ui.preview.PreviewData
 import app.tictune.ui.preview.TicTunePreview
 import app.tictune.ui.songmenu.SongDestinations
 import app.tictune.ui.songmenu.SongMenuHost
 import app.tictune.ui.songmenu.SongMenuViewModel
+import app.tictune.ui.songmenu.songSelection
 
 @Composable
 fun SongsRoute(
@@ -50,6 +53,11 @@ fun SongsRoute(
     songMenu: SongMenuViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val songs = when (val current = state) {
+        SongsUiState.Loading -> null
+        is SongsUiState.Empty -> emptyList()
+        is SongsUiState.Content -> current.songs
+    }
     SongsScreen(
         state = state,
         onSearch = onSearch,
@@ -59,6 +67,7 @@ fun SongsRoute(
         onSongMenu = songMenu::open,
         onShuffleAll = viewModel::onShuffleAll,
         onRescan = viewModel::onRescan,
+        selection = songSelection(songMenu, songs),
     )
     SongMenuHost(songMenu, destinations)
 }
@@ -73,21 +82,26 @@ fun SongsScreen(
     onSongMenu: (Song) -> Unit,
     onShuffleAll: () -> Unit,
     onRescan: () -> Unit,
+    selection: SongSelection = SongSelection(),
 ) {
     Scaffold(
         topBar = {
-            TabTopBar(stringResource(R.string.tab_songs), onSearch, onSettings) {
-                val sort = when (state) {
-                    SongsUiState.Loading -> null
-                    is SongsUiState.Empty -> state.sort
-                    is SongsUiState.Content -> state.sort
+            if (selection.isActive) {
+                SelectionTopBar((state as? SongsUiState.Content)?.songs.orEmpty(), selection)
+            } else {
+                TabTopBar(stringResource(R.string.tab_songs), onSearch, onSettings) {
+                    val sort = when (state) {
+                        SongsUiState.Loading -> null
+                        is SongsUiState.Empty -> state.sort
+                        is SongsUiState.Content -> state.sort
+                    }
+                    if (sort != null) SortButton(sort, onSortSelected)
                 }
-                if (sort != null) SortButton(sort, onSortSelected)
             }
         },
         floatingActionButton = {
-            // Sin canciones no hay «Aleatorio todo» (CA-2.4).
-            if (state is SongsUiState.Content) {
+            // Sin canciones no hay «Aleatorio todo» (CA-2.4), ni mientras se seleccionan.
+            if (state is SongsUiState.Content && !selection.isActive) {
                 FloatingActionButton(onClick = onShuffleAll) {
                     Icon(
                         Icons.Rounded.Shuffle,
@@ -112,7 +126,9 @@ fun SongsScreen(
                     SongRow(
                         song = song,
                         highlighted = song.id == state.currentSongId,
-                        onClick = { onSongClick(song.id) },
+                        checked = selection.checked(song.id),
+                        onClick = { selection.click(song.id, onSongClick) },
+                        onLongClick = { selection.onToggle(song.id) },
                         onMenu = { onSongMenu(song) },
                     )
                 }

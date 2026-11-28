@@ -58,6 +58,15 @@
     </plurals>
     <string name="counts_joined">%1$s · %2$s</string>
 
+    <!-- Selección múltiple -->
+    <plurals name="selected_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <string name="selection_start">Seleccionar</string>
+    <string name="selection_close">Cancelar selección</string>
+    <string name="selection_all">Seleccionar todo</string>
+
     <!-- P3 y P4 · Detalles -->
     <string name="album_gone">El álbum ya no está disponible</string>
     <string name="artist_gone">El artista ya no está disponible</string>
@@ -87,6 +96,16 @@
     <string name="playlist_undo">Deshacer</string>
     <string name="playlist_added">Agregada a «%1$s»</string>
     <string name="playlist_already_there">Ya estaba en «%1$s»</string>
+    <string name="playlist_all_already_there">Ya estaban en «%1$s»</string>
+    <plurals name="playlist_added_count">
+        <item quantity="one">Se agregó %1$d a «%2$s»</item>
+        <item quantity="other">Se agregaron %1$d a «%2$s»</item>
+    </plurals>
+    <plurals name="playlist_repeated_count">
+        <item quantity="one">%1$d ya estaba</item>
+        <item quantity="other">%1$d ya estaban</item>
+    </plurals>
+    <string name="playlist_added_with_repeated">%1$s (%2$s)</string>
     <string name="drag_handle">Arrastrar para reordenar %1$s</string>
     <string name="drag_move_up">Subir</string>
     <string name="drag_move_down">Bajar</string>

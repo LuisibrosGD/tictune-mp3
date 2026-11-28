@@ -1,5 +1,6 @@
 package app.tictune.ui.songmenu
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,12 +58,10 @@ fun SongMenuHost(
     val messages = LocalMessages.current
     val resources = LocalResources.current
 
-    CollectEvents(viewModel.added) { result ->
-        val text = if (result.added) R.string.playlist_added else R.string.playlist_already_there
-        messages.show(resources.getString(text, result.playlistName))
-    }
+    CollectEvents(viewModel.added) { messages.show(resources.addedMessage(it)) }
 
-    val song = state.target ?: return
+    // Las opciones son de una sola canción; la hoja y el diálogo valen para varias.
+    val song = state.targets.firstOrNull() ?: return
     when (state.step) {
         SongMenuStep.OPTIONS -> ModalBottomSheet(onDismissRequest = viewModel::dismiss) {
             SongOptions(
@@ -109,6 +108,24 @@ fun SongMenuHost(
             onDismiss = viewModel::dismiss,
         )
     }
+}
+
+/** Con una canción, los textos de siempre; con varias, cuántas entraron y cuántas no (CA-S.4). */
+private fun Resources.addedMessage(result: AddResult): String {
+    val (playlist, added, total) = result
+    if (total == 1) {
+        val text = if (added > 0) R.string.playlist_added else R.string.playlist_already_there
+        return getString(text, playlist)
+    }
+    if (added == 0) return getString(R.string.playlist_all_already_there, playlist)
+    val message = getQuantityString(R.plurals.playlist_added_count, added, added, playlist)
+    val repeated = total - added
+    if (repeated == 0) return message
+    return getString(
+        R.string.playlist_added_with_repeated,
+        message,
+        getQuantityString(R.plurals.playlist_repeated_count, repeated, repeated),
+    )
 }
 
 @Composable

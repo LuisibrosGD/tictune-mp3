@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,14 +61,18 @@ import app.tictune.ui.components.AlbumCard
 import app.tictune.ui.components.ArtistRow
 import app.tictune.ui.components.BackButton
 import app.tictune.ui.components.EmptyState
+import app.tictune.ui.components.SelectionTopBar
 import app.tictune.ui.components.SongRow
+import app.tictune.ui.components.SongSelection
 import app.tictune.ui.preview.PreviewData
 import app.tictune.ui.preview.TicTunePreview
 import app.tictune.ui.songmenu.SongDestinations
 import app.tictune.ui.songmenu.SongMenuHost
 import app.tictune.ui.songmenu.SongMenuViewModel
+import app.tictune.ui.songmenu.songSelection
 
 private const val SECTION_LIMIT = 5
+private const val SEARCH_BAR_STATE = "searchBar"
 
 @Composable
 fun SearchRoute(
@@ -77,6 +82,12 @@ fun SearchRoute(
     songMenu: SongMenuViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Todas las encontradas, también las que oculta «Ver todo»; `null` mientras no hay búsqueda.
+    val songs = when (val current = state) {
+        SearchUiState.Initial -> null
+        is SearchUiState.NoResults -> emptyList()
+        is SearchUiState.Results -> current.results.songs
+    }
     SearchScreen(
         initialQuery = viewModel.initialQuery,
         state = state,
@@ -87,6 +98,7 @@ fun SearchRoute(
         onSongMenu = songMenu::open,
         onAlbum = destinations.onAlbum,
         onArtist = destinations.onArtist,
+        selection = songSelection(songMenu, songs),
     )
     SongMenuHost(songMenu, destinations)
 }
@@ -102,9 +114,21 @@ fun SearchScreen(
     onSongMenu: (Song) -> Unit,
     onAlbum: (Long) -> Unit,
     onArtist: (Long) -> Unit,
+    selection: SongSelection = SongSelection(),
 ) {
+    // Mientras manda la barra de selección, el campo guarda lo escrito y no reabre el teclado.
+    val searchBarState = rememberSaveableStateHolder()
     Scaffold(
-        topBar = { SearchBar(initialQuery, onQueryChange, onBack) },
+        topBar = {
+            if (selection.isActive) {
+                val songs = (state as? SearchUiState.Results)?.results?.songs.orEmpty()
+                SelectionTopBar(songs, selection)
+            } else {
+                searchBarState.SaveableStateProvider(SEARCH_BAR_STATE) {
+                    SearchBar(initialQuery, onQueryChange, onBack)
+                }
+            }
+        },
     ) { padding ->
         val modifier = Modifier
             .fillMaxSize()
@@ -126,7 +150,7 @@ fun SearchScreen(
                 modifier = modifier,
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                songSection(state, onShowAll, onSongClick, onSongMenu)
+                songSection(state, selection, onShowAll, onSongClick, onSongMenu)
                 albumSection(state, onShowAll, onAlbum)
                 artistSection(state, onShowAll, onArtist)
             }
@@ -169,6 +193,7 @@ private fun LazyListScope.sectionHeader(
 
 private fun LazyListScope.songSection(
     state: SearchUiState.Results,
+    selection: SongSelection,
     onShowAll: (SearchSection) -> Unit,
     onSongClick: (Long) -> Unit,
     onSongMenu: (Song) -> Unit,
@@ -181,7 +206,9 @@ private fun LazyListScope.songSection(
             song = song,
             showDuration = false,
             highlighted = song.id == state.currentSongId,
-            onClick = { onSongClick(song.id) },
+            checked = selection.checked(song.id),
+            onClick = { selection.click(song.id, onSongClick) },
+            onLongClick = { selection.onToggle(song.id) },
             onMenu = { onSongMenu(song) },
         )
     }

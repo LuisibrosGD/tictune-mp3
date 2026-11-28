@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
+import androidx.lifecycle.SavedStateHandle
 import app.tictune.core.fake.FakePlaylistRepository
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.AppPalette
@@ -457,7 +458,7 @@ class ContentScreensTest {
         lateinit var viewModel: SongMenuViewModel
         val albums = mutableListOf<Long>()
         show {
-            viewModel = remember { SongMenuViewModel(playlists) }
+            viewModel = remember { SongMenuViewModel(playlists, SavedStateHandle()) }
             SongMenuHost(viewModel, SongDestinations(onAlbum = { albums += it }, onArtist = {}))
         }
 

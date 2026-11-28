@@ -40,7 +40,8 @@ import app.tictune.ui.common.formatDuration
 
 /**
  * Fila base de la app (64 dp): algo a la izquierda, dos líneas y lo que haga falta a la derecha.
- * Con [highlighted] marca la canción que está sonando.
+ * Con [highlighted] marca la canción que está sonando; con [checked] distinto de `null` está en el
+ * modo selección y es una casilla.
  */
 @Composable
 fun MediaRow(
@@ -49,18 +50,21 @@ fun MediaRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    checked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
     startPadding: Dp = 16.dp,
     leading: @Composable () -> Unit,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    val titleColor = if (highlighted) colors.onSecondaryContainer else colors.onSurface
-    val detailColor = if (highlighted) colors.onSecondaryContainer else colors.onSurfaceVariant
+    val marked = highlighted || checked == true
+    val titleColor = if (marked) colors.onSecondaryContainer else colors.onSurface
+    val detailColor = if (marked) colors.onSecondaryContainer else colors.onSurfaceVariant
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (highlighted) colors.secondaryContainer else colors.surface)
-            .clickable(onClick = onClick)
+            .background(if (marked) colors.secondaryContainer else colors.surface)
+            .rowClickable(onClick, onLongClick, stringResource(R.string.selection_start), checked)
             .semantics { if (highlighted) selected = true }
             .heightIn(min = 64.dp)
             .padding(start = startPadding, end = 4.dp),
@@ -90,7 +94,10 @@ fun MediaRow(
     }
 }
 
-/** Fila de canción con carátula, y duración y menú ⋮ opcionales. */
+/**
+ * Fila de canción con carátula, y duración y menú ⋮ opcionales. En el modo selección la casilla
+ * sustituye al menú y no se resalta la que suena.
+ */
 @Composable
 fun SongRow(
     song: Song,
@@ -99,6 +106,8 @@ fun SongRow(
     highlighted: Boolean = false,
     subtitle: String = stringResource(R.string.song_subtitle, song.artist, song.album),
     showDuration: Boolean = true,
+    checked: Boolean? = null,
+    onLongClick: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
 ) {
     MediaRow(
@@ -106,13 +115,17 @@ fun SongRow(
         subtitle = subtitle,
         onClick = onClick,
         modifier = modifier,
-        highlighted = highlighted,
+        highlighted = highlighted && checked == null,
+        checked = checked,
+        onLongClick = onLongClick,
         leading = { Artwork(song.artworkUri, Modifier.size(48.dp)) },
     ) {
         if (showDuration) {
             Text(formatDuration(song.durationMs), style = MaterialTheme.typography.bodySmall)
         }
-        if (onMenu != null) {
+        if (checked != null) {
+            RowCheckbox(checked)
+        } else if (onMenu != null) {
             SongMenuButton(song.title, onMenu)
         }
     }
