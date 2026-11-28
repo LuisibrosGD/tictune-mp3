@@ -18,7 +18,6 @@ import app.tictune.ui.permissions.PermissionsRoute
 import app.tictune.ui.player.PlayerRoute
 import app.tictune.ui.playlists.PlaylistDetailRoute
 import app.tictune.ui.playlists.PlaylistsRoute
-import app.tictune.ui.queue.QueueRoute
 import app.tictune.ui.search.SearchRoute
 import app.tictune.ui.settings.ExcludedFoldersRoute
 import app.tictune.ui.settings.SettingsRoute
@@ -59,7 +58,7 @@ private fun NavHostController.songDestinations() = SongDestinations(
     onArtist = { open(ArtistDetail(it)) },
 )
 
-/** Desde el reproductor o la cola, ir a un álbum o artista cierra primero el reproductor. */
+/** Desde el reproductor, ir a un álbum o artista lo cierra primero. */
 private fun NavHostController.songDestinationsClosingPlayer() = SongDestinations(
     onAlbum = {
         popBackStack<Player>(inclusive = true)
@@ -111,13 +110,9 @@ private fun NavGraphBuilder.player(navController: NavHostController) {
     ) { entry ->
         PlayerRoute(
             onClose = { navController.back(entry) },
-            onQueue = { navController.open(Queue) },
             onAnnouncerSettings = { navController.open(AnnouncerSettings) },
             destinations = navController.songDestinationsClosingPlayer(),
         )
-    }
-    composable<Queue> { entry ->
-        QueueRoute({ navController.back(entry) }, navController.songDestinationsClosingPlayer())
     }
 }
 

@@ -58,6 +58,15 @@
     </plurals>
     <string name="counts_joined">%1$s · %2$s</string>
 
+    <!-- Selección múltiple -->
+    <plurals name="selected_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <string name="selection_start">Seleccionar</string>
+    <string name="selection_close">Cancelar selección</string>
+    <string name="selection_all">Seleccionar todo</string>
+
     <!-- P3 y P4 · Detalles -->
     <string name="album_gone">El álbum ya no está disponible</string>
     <string name="artist_gone">El artista ya no está disponible</string>
@@ -87,6 +96,16 @@
     <string name="playlist_undo">Deshacer</string>
     <string name="playlist_added">Agregada a «%1$s»</string>
     <string name="playlist_already_there">Ya estaba en «%1$s»</string>
+    <string name="playlist_all_already_there">Ya estaban en «%1$s»</string>
+    <plurals name="playlist_added_count">
+        <item quantity="one">Se agregó %1$d a «%2$s»</item>
+        <item quantity="other">Se agregaron %1$d a «%2$s»</item>
+    </plurals>
+    <plurals name="playlist_repeated_count">
+        <item quantity="one">%1$d ya estaba</item>
+        <item quantity="other">%1$d ya estaban</item>
+    </plurals>
+    <string name="playlist_added_with_repeated">%1$s (%2$s)</string>
     <string name="drag_handle">Arrastrar para reordenar %1$s</string>
     <string name="drag_move_up">Subir</string>
     <string name="drag_move_down">Bajar</string>
@@ -108,20 +127,17 @@
     <string name="player_next">Siguiente</string>
     <string name="player_previous">Anterior</string>
     <string name="player_progress">Posición de la canción</string>
+    <string name="player_progress_state">%1$s de %2$s</string>
     <string name="player_shuffle_on">Aleatorio activado</string>
     <string name="player_shuffle_off">Aleatorio desactivado</string>
     <string name="player_repeat_off">Repetir apagado</string>
     <string name="player_repeat_all">Repetir todo</string>
     <string name="player_repeat_one">Repetir una</string>
-    <string name="player_queue">Cola</string>
 
     <string name="clock_next">Próximo anuncio %1$s</string>
     <string name="clock_paused">Decir la hora: en pausa</string>
     <string name="clock_off">Decir la hora: apagado</string>
     <string name="clock_missing_voice">Decir la hora: falta la voz</string>
-
-    <!-- P10 · Cola -->
-    <string name="queue_playing">Sonando</string>
 
     <!-- P11 · Decir la hora -->
     <string name="announcer_title">Decir la hora</string>

@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -32,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +74,7 @@ import java.time.LocalDateTime
 
 private val SwipeDownThreshold = 96.dp
 private val CompactHeight = 560.dp
+private val SeekBarHeight = 48.dp
 
 /** Acciones del reproductor completo. */
 data class PlayerActions(
@@ -89,13 +87,11 @@ data class PlayerActions(
     val onTogglePlayPause: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onCycleRepeat: () -> Unit = {},
-    val onQueue: () -> Unit = {},
 )
 
 @Composable
 fun PlayerRoute(
     onClose: () -> Unit,
-    onQueue: () -> Unit,
     onAnnouncerSettings: () -> Unit,
     destinations: SongDestinations,
     viewModel: PlayerViewModel = hiltViewModel(),
@@ -120,7 +116,6 @@ fun PlayerRoute(
             onTogglePlayPause = viewModel::onTogglePlayPause,
             onNext = viewModel::onNext,
             onCycleRepeat = viewModel::onCycleRepeat,
-            onQueue = onQueue,
         ),
     )
     SongMenuHost(songMenu, destinations)
@@ -186,16 +181,6 @@ fun PlayerScreen(state: PlayerUiState, actions: PlayerActions) {
                 ClockChip(state.indicator, actions.onClock)
                 SeekBar(state, actions.onSeek)
                 Controls(state, actions)
-                OutlinedButton(onClick = actions.onQueue, shape = RoundedCornerShape(8.dp)) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.FormatListBulleted,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(18.dp),
-                    )
-                    Text(stringResource(R.string.player_queue))
-                }
             }
         }
     }
@@ -258,6 +243,11 @@ private fun SeekBar(state: PlayerUiState.Content, onSeek: (Long) -> Unit) {
         ?: if (duration > 0) (state.positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val shownPosition = dragFraction?.let { (it * duration).toLong() } ?: state.positionMs
     val description = stringResource(R.string.player_progress)
+    val spokenPosition = stringResource(
+        R.string.player_progress_state,
+        formatDuration(shownPosition),
+        formatDuration(duration),
+    )
     Column {
         ThinSlider(
             value = fraction,
@@ -266,12 +256,13 @@ private fun SeekBar(state: PlayerUiState.Content, onSeek: (Long) -> Unit) {
                 dragFraction?.let { onSeek((it * duration).toLong()) }
                 dragFraction = null
             },
-            // El Figma no dibuja pulgar; aparece solo mientras se arrastra.
-            thumbVisible = dragFraction != null,
+            // Sin duración conocida no hay a dónde saltar (CA-9.7).
+            enabled = duration > 0,
             inactiveColor = MaterialTheme.colorScheme.outlineVariant,
+            height = SeekBarHeight,
             modifier = Modifier.semantics {
                 contentDescription = description
-                stateDescription = formatDuration(shownPosition)
+                stateDescription = spokenPosition
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

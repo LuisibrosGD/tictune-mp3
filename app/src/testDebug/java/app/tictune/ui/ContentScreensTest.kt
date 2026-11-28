@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
+import androidx.lifecycle.SavedStateHandle
 import app.tictune.core.fake.FakePlaylistRepository
 import app.tictune.core.model.AnnouncerSettings
 import app.tictune.core.model.AppPalette
@@ -56,9 +57,6 @@ import app.tictune.ui.playlists.PlaylistDetailScreen
 import app.tictune.ui.playlists.PlaylistDetailUiState
 import app.tictune.ui.preview.PreviewData
 import app.tictune.ui.preview.TicTunePreview
-import app.tictune.ui.queue.QueueItem
-import app.tictune.ui.queue.QueueScreen
-import app.tictune.ui.queue.QueueUiState
 import app.tictune.ui.search.SearchScreen
 import app.tictune.ui.search.SearchSection
 import app.tictune.ui.search.SearchUiState
@@ -198,20 +196,15 @@ class ContentScreensTest {
         assertEquals("", typed.last())
     }
 
-    private fun queueWithCurrent(order: List<Int>, current: Int) = QueueUiState.Content(
-        order.map { QueueItem("e$it", songs[it], isCurrent = it == current) },
-    )
-
     @Test
-    fun `un arrastre en la cola no se pierde si cambia la cancion`() {
-        var current by mutableStateOf(0)
-        val moves = mutableListOf<Pair<String, Int>>()
+    fun `un arrastre en la playlist no se pierde si cambia la cancion que suena`() {
+        var current by mutableStateOf(songs[0].id)
+        val moves = mutableListOf<Pair<Long, Int>>()
         show {
-            QueueScreen(
-                state = queueWithCurrent(listOf(0, 1, 2, 3, 4), current),
-                onBack = {}, onEntryClick = {}, onSongMenu = {},
-                onMove = { id, to -> moves += id to to },
-                onRemove = {},
+            PlaylistDetailScreen(
+                state = editingPlaylist().copy(currentSongId = current),
+                onBack = {},
+                actions = PlaylistDetailActions(onMove = { id, to -> moves += id to to }),
             )
         }
         val handle = compose.onNodeWithContentDescription("Arrastrar para reordenar ${songs[1].title}")
@@ -222,7 +215,7 @@ class ContentScreensTest {
             handle.performTouchInput { moveBy(Offset(0f, step)) }
             compose.waitForIdle()
         }
-        current = 3 // termina la canción a mitad del arrastre
+        current = songs[3].id // termina la canción a mitad del arrastre
         compose.waitForIdle()
         repeat(8) {
             handle.performTouchInput { moveBy(Offset(0f, step)) }
@@ -231,18 +224,19 @@ class ContentScreensTest {
         handle.performTouchInput { up() }
         compose.waitForIdle()
 
-        assertEquals(listOf("e1" to 3), moves)
+        assertEquals(listOf(songs[1].id to 3), moves)
     }
 
     @Test
-    fun `si la cola vuelve al orden anterior no reaparece el arrastrado`() {
+    fun `si la playlist vuelve al orden anterior no reaparece el arrastrado`() {
         var order by mutableStateOf(listOf(0, 1, 2))
         show {
-            QueueScreen(
-                state = queueWithCurrent(order, 0),
-                onBack = {}, onEntryClick = {}, onSongMenu = {},
-                onMove = { _, to -> order = listOf(0, 2, 1).also { check(to == 2) } },
-                onRemove = {},
+            PlaylistDetailScreen(
+                state = editingPlaylist().copy(songs = order.map { songs[it] }),
+                onBack = {},
+                actions = PlaylistDetailActions(
+                    onMove = { _, to -> order = listOf(0, 2, 1).also { check(to == 2) } },
+                ),
             )
         }
         fun top(index: Int) =
@@ -255,35 +249,6 @@ class ContentScreensTest {
         compose.waitForIdle()
 
         assertTrue(top(1) < top(2))
-    }
-
-    private val queue = songs.mapIndexed { index, song -> QueueItem("e$index", song, isCurrent = index == 0) }
-
-    @Test
-    fun `la cola marca la actual, salta, reordena y quita`() {
-        val clicks = mutableListOf<String>()
-        val moves = mutableListOf<Pair<String, Int>>()
-        val removed = mutableListOf<String>()
-        show {
-            QueueScreen(
-                state = QueueUiState.Content(queue),
-                onBack = {},
-                onEntryClick = { clicks += it },
-                onSongMenu = {},
-                onMove = { id, to -> moves += id to to },
-                onRemove = { removed += it },
-            )
-        }
-
-        compose.onNodeWithText("Sonando").assertExists()
-        compose.onNodeWithText(songs[2].title).performClick()
-        dragDown(songs[1].title, rows = 2)
-        compose.onNodeWithText(songs[4].title).performTouchInput { swipeLeft() }
-        compose.waitForIdle()
-
-        assertEquals(listOf("e2"), clicks)
-        assertEquals(listOf("e1" to 3), moves)
-        assertEquals(listOf("e4"), removed)
     }
 
     private fun playerState() = PlayerUiState.Content(
@@ -317,7 +282,9 @@ class ContentScreensTest {
         compose.onNodeWithContentDescription("Pausar").performClick()
         compose.onNodeWithContentDescription("Repetir apagado").performClick()
         compose.onNodeWithContentDescription("Aleatorio desactivado").assertExists()
-        compose.onNodeWithText("Cola").assertExists()
+        // P9 ya no tiene botón Cola (CA-9.8).
+        compose.onNodeWithText("Cola").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cola").assertDoesNotExist()
 
         assertEquals(listOf(100_000L), seeks)
         assertEquals(1, toggles)
@@ -491,7 +458,7 @@ class ContentScreensTest {
         lateinit var viewModel: SongMenuViewModel
         val albums = mutableListOf<Long>()
         show {
-            viewModel = remember { SongMenuViewModel(playlists) }
+            viewModel = remember { SongMenuViewModel(playlists, SavedStateHandle()) }
             SongMenuHost(viewModel, SongDestinations(onAlbum = { albums += it }, onArtist = {}))
         }
 

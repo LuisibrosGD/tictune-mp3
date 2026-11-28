@@ -30,6 +30,11 @@ class TestLibraryRepository(
 
     suspend fun allSongs(): List<Song> = delegate.observeSongs(SongSort.TITLE).first()
 
+    /** Simula que esos archivos se borraron del teléfono. */
+    fun remove(vararg songIds: Long) {
+        removedSongIds.value += songIds.toSet()
+    }
+
     suspend fun removeAll() {
         removedSongIds.value = allSongs().map { it.id }.toSet()
     }

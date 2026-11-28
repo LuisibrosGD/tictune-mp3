@@ -1,7 +1,6 @@
 package app.tictune.ui.albums
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,12 +40,17 @@ import app.tictune.ui.components.ArtworkStyle
 import app.tictune.ui.components.BackTopBar
 import app.tictune.ui.components.LoadingState
 import app.tictune.ui.components.PlayButtons
+import app.tictune.ui.components.RowCheckbox
+import app.tictune.ui.components.SelectionTopBar
 import app.tictune.ui.components.SongMenuButton
+import app.tictune.ui.components.SongSelection
+import app.tictune.ui.components.rowClickable
 import app.tictune.ui.preview.PreviewData
 import app.tictune.ui.preview.TicTunePreview
 import app.tictune.ui.songmenu.SongDestinations
 import app.tictune.ui.songmenu.SongMenuHost
 import app.tictune.ui.songmenu.SongMenuViewModel
+import app.tictune.ui.songmenu.songSelection
 
 @Composable
 fun AlbumDetailRoute(
@@ -71,6 +75,7 @@ fun AlbumDetailRoute(
         onShuffle = viewModel::onShuffle,
         onSongClick = viewModel::onSongClick,
         onSongMenu = songMenu::open,
+        selection = songSelection(songMenu, (state as? AlbumDetailUiState.Content)?.songs),
     )
     SongMenuHost(songMenu, destinations)
 }
@@ -83,10 +88,16 @@ fun AlbumDetailScreen(
     onShuffle: () -> Unit,
     onSongClick: (Long) -> Unit,
     onSongMenu: (Song) -> Unit,
+    selection: SongSelection = SongSelection(),
 ) {
     Scaffold(
         topBar = {
-            BackTopBar((state as? AlbumDetailUiState.Content)?.album?.title.orEmpty(), onBack)
+            val content = state as? AlbumDetailUiState.Content
+            if (selection.isActive) {
+                SelectionTopBar(content?.songs.orEmpty(), selection)
+            } else {
+                BackTopBar(content?.album?.title.orEmpty(), onBack)
+            }
         },
     ) { padding ->
         val modifier = Modifier
@@ -111,7 +122,9 @@ fun AlbumDetailScreen(
                     number = song.trackNumber ?: (index + 1),
                     song = song,
                     highlighted = song.id == state.currentSongId,
-                    onClick = { onSongClick(song.id) },
+                    checked = selection.checked(song.id),
+                    onClick = { selection.click(song.id, onSongClick) },
+                    onLongClick = { selection.onToggle(song.id) },
                     onMenu = { onSongMenu(song) },
                 )
             }
@@ -147,19 +160,24 @@ private fun TrackRow(
     number: Int,
     song: Song,
     highlighted: Boolean,
+    checked: Boolean?,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onMenu: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val titleColor = if (highlighted) colors.onSecondaryContainer else colors.onSurface
-    val detailColor = if (highlighted) colors.onSecondaryContainer else colors.onSurfaceVariant
+    // En el modo selección se distinguen las marcadas, no la que suena.
+    val playing = highlighted && checked == null
+    val marked = playing || checked == true
+    val titleColor = if (marked) colors.onSecondaryContainer else colors.onSurface
+    val detailColor = if (marked) colors.onSecondaryContainer else colors.onSurfaceVariant
     Row(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .background(if (highlighted) colors.secondaryContainer else colors.surface)
-            .clickable(onClick = onClick)
-            .semantics { if (highlighted) selected = true }
+            .background(if (marked) colors.secondaryContainer else colors.surface)
+            .rowClickable(onClick, onLongClick, stringResource(R.string.selection_start), checked)
+            .semantics { if (playing) selected = true }
             .heightIn(min = 56.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -183,7 +201,7 @@ private fun TrackRow(
             style = MaterialTheme.typography.bodySmall,
             color = detailColor,
         )
-        SongMenuButton(song.title, onMenu)
+        if (checked != null) RowCheckbox(checked) else SongMenuButton(song.title, onMenu)
     }
 }
 
