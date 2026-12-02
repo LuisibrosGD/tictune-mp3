@@ -1,6 +1,8 @@
 package app.tictune.player
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -26,6 +28,7 @@ class PlaybackService : MediaSessionService() {
     lateinit var timeAnnouncer: TimeAnnouncer
 
     private var mediaSession: MediaSession? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -42,6 +45,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = session
         addSession(session)
         timeAnnouncer.start()
+        playbackEngine.onStopRequested = { mainHandler.post { pauseAllPlayersAndStopSelf() } }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -53,6 +57,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        playbackEngine.onStopRequested = null
         timeAnnouncer.stop()
         mediaSession?.let { session ->
             if (isSessionAdded(session)) {
