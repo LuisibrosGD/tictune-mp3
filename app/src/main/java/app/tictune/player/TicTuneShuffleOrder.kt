@@ -103,6 +103,22 @@ class TicTuneShuffleOrder(
         return TicTuneShuffleOrder(reordered.toIntArray(), random)
     }
 
+    /**
+     * Keeps everything up to and including [currentTimelineIndex] and draws the rest again at random,
+     * so the next song is a new draw each time the current one changes.
+     */
+    fun rerollAfter(currentTimelineIndex: Int): TicTuneShuffleOrder {
+        if (currentTimelineIndex !in indexInShuffled.indices) return this
+        val keep = indexInShuffled[currentTimelineIndex] + 1
+        if (keep >= shuffled.size - 1) return this
+        val out = shuffled.copyOf()
+        for (i in out.lastIndex downTo keep + 1) {
+            val swap = keep + random.nextInt(i - keep + 1)
+            out[i] = out[swap].also { out[swap] = out[i] }
+        }
+        return TicTuneShuffleOrder(out, random)
+    }
+
     fun playOrderIndices(): List<Int> = shuffled.toList()
 
     companion object {

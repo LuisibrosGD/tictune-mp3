@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.StateFlow
 interface PlayerController {
     val playbackState: StateFlow<PlaybackState>   // positionMs se actualiza al menos cada 500 ms mientras suena
     val queue: StateFlow<List<QueueEntry>>
-    /** Reemplaza la cola. Con shuffle = true activa aleatorio y empieza por una canción al azar. */
-    fun playSongs(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false)
+    /** Reemplaza la cola. Con shuffle = true activa aleatorio y empieza por una canción al azar.
+     *  Con keepShuffle = true se conserva el modo aleatorio actual (se ignora `shuffle`) y se empieza
+     *  en `startIndex`: es lo que pasa al tocar una canción de una lista. */
+    fun playSongs(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, keepShuffle: Boolean = false)
     fun play()
     fun pause()
     fun togglePlayPause()
