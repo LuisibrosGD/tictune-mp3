@@ -107,6 +107,13 @@ class PlaybackEngine internal constructor(
     private val _isPlaying = MutableStateFlow(false)
     override val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    /**
+     * Called when a session client asks to stop playback. Swiping the media notification away sends
+     * that command, and the service uses it to shut itself down instead of lingering in the background.
+     */
+    @Volatile
+    var onStopRequested: (() -> Unit)? = null
+
     private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
     private var consecutiveErrors: Int = 0
@@ -332,6 +339,7 @@ class PlaybackEngine internal constructor(
         override fun stop() {
             audioFocusController.abandonFocus()
             super.stop()
+            onStopRequested?.invoke()
         }
 
         override fun setShuffleModeEnabled(shuffleModeEnabled: Boolean) {

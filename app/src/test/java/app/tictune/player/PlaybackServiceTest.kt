@@ -59,6 +59,21 @@ class PlaybackServiceTest {
     }
 
     @Test
+    fun `stop requested by the notification being dismissed stops the service`() {
+        val controller = Robolectric.buildService(PlaybackService::class.java).create()
+        val service = controller.get()
+        try {
+            service.playbackEngine.onStopRequested?.invoke()
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            assertTrue(Shadows.shadowOf(service).isStoppedBySelf)
+        } finally {
+            controller.destroy()
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    @Test
     fun `onTaskRemoved stops service when idle`() {
         val controller = Robolectric.buildService(PlaybackService::class.java).create()
         val service = controller.get()
