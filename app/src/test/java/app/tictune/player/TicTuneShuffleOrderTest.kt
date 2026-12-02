@@ -32,6 +32,19 @@ class TicTuneShuffleOrderTest {
     }
 
     @Test
+    fun `rerollAfter keeps the past and redraws only the songs after the current one`() {
+        val order = TicTuneShuffleOrder.create(length = 12, startTimelineIndex = 3, random = Random(7))
+        val before = order.playOrderIndices()
+        val current = before[2]
+
+        val after = order.rerollAfter(current).playOrderIndices()
+
+        assertEquals(before.take(3), after.take(3))
+        assertEquals(before.drop(3).toSet(), after.drop(3).toSet())
+        assertTrue("the future must change", before.drop(3) != after.drop(3))
+    }
+
+    @Test
     fun `every song plays once before end when walking getNextIndex`() {
         val order = TicTuneShuffleOrder.create(
             length = 5,

@@ -35,8 +35,8 @@ fun <T> Flow<T>.asUiState(scope: CoroutineScope, initial: T): StateFlow<T> =
 fun PlayerController.currentSongId(): Flow<Long?> =
     playbackState.map { it.currentSong?.id }.distinctUntilChanged()
 
-/** Reproduce la lista visible desde la canción tocada (SPEC §4.1). */
+/** Reproduce la lista visible desde la canción tocada (SPEC §4.1). Conserva el modo aleatorio. */
 fun PlayerController.playFrom(songs: List<Song>, songId: Long) {
     val index = songs.indexOfFirst { it.id == songId }
-    if (index >= 0) playSongs(songs, startIndex = index)
+    if (index >= 0) playSongs(songs, startIndex = index, keepShuffle = true)
 }

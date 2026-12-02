@@ -205,6 +205,14 @@ class PlaybackEngine internal constructor(
                     }
                 }
 
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                        reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
+                    ) {
+                        rerollShuffledFuture(player)
+                    }
+                }
+
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
                         consecutiveErrors = 0
@@ -267,6 +275,18 @@ class PlaybackEngine internal constructor(
         val count = player.mediaItemCount
         val resolvedStart = if (startTimelineIndex in 0 until count) startTimelineIndex else C.INDEX_UNSET
         player.setShuffleOrder(TicTuneShuffleOrder.create(count, resolvedStart, random))
+        queueArrangedByUser = false
+    }
+
+    /** True once the user moved a queue entry: the order is theirs until a fresh shuffle replaces it. */
+    private var queueArrangedByUser = false
+
+    /** With shuffle on, every change of song draws a new random future instead of walking a fixed order. */
+    private fun rerollShuffledFuture(player: ExoPlayer) {
+        if (!player.shuffleModeEnabled || queueArrangedByUser) return
+        val order = player.shuffleOrder as? TicTuneShuffleOrder ?: return
+        val rerolled = order.rerollAfter(player.currentMediaItemIndex)
+        if (rerolled !== order) player.setShuffleOrder(rerolled)
     }
 
     /**
@@ -280,6 +300,7 @@ class PlaybackEngine internal constructor(
                 random,
             )
         player.setShuffleOrder(current.moveInPlayOrder(fromPlayIndex, toPlayIndex))
+        queueArrangedByUser = true
     }
 
     private inner class FocusAndShuffleForwardingPlayer(

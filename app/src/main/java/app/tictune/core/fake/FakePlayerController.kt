@@ -19,16 +19,18 @@ class FakePlayerController : PlayerController {
     override val playbackState: StateFlow<PlaybackState> = playbackStateState.asStateFlow()
     override val queue: StateFlow<List<QueueEntry>> = queueState.asStateFlow()
 
-    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean) {
+    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean, keepShuffle: Boolean) {
         if (songs.isEmpty()) {
             queueState.value = emptyList()
             playbackStateState.value = PlaybackState()
             return
         }
-        val ordered = if (shuffle) songs.shuffled() else songs
+        val shuffleMode = if (keepShuffle) playbackStateState.value.shuffleEnabled else shuffle
+        val randomStart = shuffle && !keepShuffle
+        val ordered = if (randomStart) songs.shuffled() else songs
         queueState.value = ordered.map { QueueEntry(UUID.randomUUID().toString(), it) }
-        val index = if (shuffle) 0 else startIndex.coerceIn(0, ordered.lastIndex)
-        playbackStateState.update { it.copy(shuffleEnabled = shuffle) }
+        val index = if (randomStart) 0 else startIndex.coerceIn(0, ordered.lastIndex)
+        playbackStateState.update { it.copy(shuffleEnabled = shuffleMode) }
         publish(index, isPlaying = true)
     }
 

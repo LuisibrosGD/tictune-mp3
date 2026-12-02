@@ -212,7 +212,7 @@ class MediaControllerPlayerController internal constructor(
         ensureConnected()
     }
 
-    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean) {
+    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean, keepShuffle: Boolean) {
         withController { player ->
             if (songs.isEmpty()) {
                 player.clearMediaItems()
@@ -221,14 +221,15 @@ class MediaControllerPlayerController internal constructor(
                 return@withController
             }
             val mediaItems = songs.map { MediaItemMapper.toMediaItem(it) }
-            val resolvedStart = if (shuffle) {
+            val shuffleMode = if (keepShuffle) player.shuffleModeEnabled else shuffle
+            val resolvedStart = if (shuffle && !keepShuffle) {
                 random.nextInt(mediaItems.size)
             } else {
                 startIndex.coerceIn(0, mediaItems.lastIndex)
             }
 
             player.setMediaItems(mediaItems, resolvedStart, 0L)
-            player.shuffleModeEnabled = shuffle
+            player.shuffleModeEnabled = shuffleMode
             player.prepare()
             player.play()
         }

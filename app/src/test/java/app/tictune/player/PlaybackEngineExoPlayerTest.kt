@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +96,39 @@ class PlaybackEngineExoPlayerTest {
         awaitUntil("playing") { controller.playbackState.value.isPlaying }
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), queueIds())
         assertEquals(2, controller.playbackState.value.currentIndex)
+    }
+
+    @Test
+    fun `picking a song from a list keeps shuffle on and starts at that song`() {
+        controller.playSongs(songs, shuffle = true)
+        awaitUntil("shuffle on") { controller.playbackState.value.shuffleEnabled }
+
+        controller.playSongs(songs, startIndex = 3, keepShuffle = true)
+
+        awaitUntil("song 4 playing") { controller.playbackState.value.currentSong?.id == 4L }
+        settle()
+        assertTrue(controller.playbackState.value.shuffleEnabled)
+    }
+
+    @Test
+    fun `with shuffle on going next then back then next draws a new song`() {
+        val many = (1L..40L).map { songs.first().copy(id = it) }
+        controller.playSongs(many, shuffle = true)
+        awaitUntil("shuffled") { controller.playbackState.value.shuffleEnabled && controller.queue.value.size == 40 }
+
+        val seen = mutableSetOf<Long>()
+        repeat(6) {
+            controller.skipToNext()
+            settle()
+            seen += controller.playbackState.value.currentSong!!.id
+            controller.skipToPrevious()
+            settle()
+            controller.skipToNext()
+            settle()
+            seen += controller.playbackState.value.currentSong!!.id
+        }
+        // A fixed order would give the same next song after every "back": at most 2 distinct.
+        assertTrue("next song repeats: $seen", seen.size > 4)
     }
 
     @Test
