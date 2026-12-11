@@ -2,6 +2,7 @@ package app.tictune.player
 
 import android.content.Intent
 import android.os.Looper
+import androidx.media3.session.MediaSession
 import app.tictune.core.contract.TimeAnnouncer
 import app.tictune.core.model.AnnouncerStatus
 import app.tictune.core.model.TtsVoice
@@ -70,6 +71,48 @@ class PlaybackServiceTest {
         } finally {
             controller.destroy()
             Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    @Test
+    fun `the system media player receives both ten second buttons`() {
+        val controller = Robolectric.buildService(PlaybackService::class.java).create()
+        val service = controller.get()
+        try {
+            var names = emptyList<String>()
+            repeat(200) {
+                if (names.size == 2) return@repeat
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+                names = platformCustomActions(service.sessions.single())
+            }
+
+            assertEquals(listOf("Retroceder 10 segundos", "Adelantar 10 segundos"), names)
+        } finally {
+            controller.destroy()
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+
+    /**
+     * Acciones personalizadas que Media3 publica en la sesión de plataforma, lo único que dibuja el
+     * reproductor de Android 13+. Por reflexión: Robolectric no deja leerlas con un MediaController.
+     */
+    private fun platformCustomActions(session: MediaSession): List<String> {
+        fun Any.field(name: String): Any = generateSequence<Class<*>>(javaClass) { it.superclass }
+            .firstNotNullOf { type -> type.declaredFields.firstOrNull { it.name == name } }
+            .apply { isAccessible = true }
+            .get(this)!!
+
+        val impl = session.field("impl")
+        val stub = impl.field("sessionLegacyStub")
+        val build = stub.javaClass.declaredMethods.single { it.name == "createPlaybackStateCompat" }
+        build.isAccessible = true
+        val state = build.invoke(stub, impl.field("playerWrapper"))!!
+        val actions = state.javaClass.getMethod("getCustomActions").apply { isAccessible = true }
+            .invoke(state) as List<*>
+        return actions.map { action ->
+            action!!.javaClass.getMethod("getName").apply { isAccessible = true }.invoke(action).toString()
         }
     }
 
