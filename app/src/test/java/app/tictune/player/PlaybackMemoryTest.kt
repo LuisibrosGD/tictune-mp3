@@ -6,8 +6,8 @@ import app.tictune.core.fake.FakePlayerController
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import app.tictune.core.model.SongSort
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import okio.Path.Companion.toPath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,10 +30,9 @@ class PlaybackMemoryTest {
 
     private suspend fun songs(): List<Song> = library.observeSongs(SongSort.TITLE).first().take(3)
 
-    private fun TestScope.store() = PreferenceDataStoreFactory.create(
-        scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
-        produceFile = { File(folder.root, "memory.preferences_pb") },
-    )
+    private fun TestScope.store() = PreferenceDataStoreFactory.createWithPath(scope = CoroutineScope(StandardTestDispatcher(testScheduler))) {
+        folder.root.resolve("memory.preferences_pb").absolutePath.toPath()
+    }
 
     @Test
     fun `what was playing comes back paused on the same song and minute`() = runTest {

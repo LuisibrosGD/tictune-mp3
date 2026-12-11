@@ -210,6 +210,7 @@ private fun BottomMiniPlayer(
             onOpen = onOpen,
             onTogglePlayPause = viewModel::onTogglePlayPause,
             onNext = viewModel::onNext,
+            onPrevious = viewModel::onPrevious,
         )
     }
 }

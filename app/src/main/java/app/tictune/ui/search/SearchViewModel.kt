@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.LibraryRepository
 import app.tictune.core.contract.PlayerController
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.SearchResults
+import app.tictune.core.model.SourceKind
 import app.tictune.ui.common.asUiState
 import app.tictune.ui.common.currentSongId
 import app.tictune.ui.common.playFrom
@@ -84,7 +86,7 @@ class SearchViewModel @Inject constructor(
     /** La cola son todas las canciones encontradas, también las que aún no se han desplegado (CA-7.3). */
     fun onSongClick(songId: Long) {
         val songs = (uiState.value as? SearchUiState.Results)?.results?.songs.orEmpty()
-        playerController.playFrom(songs, songId)
+        playerController.playFrom(songs, songId, QueueSource(SourceKind.SEARCH))
     }
 
     private companion object {

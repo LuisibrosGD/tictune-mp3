@@ -18,6 +18,7 @@ import app.tictune.ui.permissions.PermissionsRoute
 import app.tictune.ui.player.PlayerRoute
 import app.tictune.ui.playlists.PlaylistDetailRoute
 import app.tictune.ui.playlists.PlaylistsRoute
+import app.tictune.ui.playlists.SmartListRoute
 import app.tictune.ui.search.SearchRoute
 import app.tictune.ui.settings.ExcludedFoldersRoute
 import app.tictune.ui.settings.SettingsRoute
@@ -83,7 +84,12 @@ private fun NavGraphBuilder.tabs(navController: NavHostController) {
         ArtistsRoute(onSearch, onSettings, onArtist = { navController.open(ArtistDetail(it)) })
     }
     composable<Playlists> {
-        PlaylistsRoute(onSearch, onSettings, onPlaylist = { navController.open(PlaylistDetail(it)) })
+        PlaylistsRoute(
+            onSearch,
+            onSettings,
+            onPlaylist = { navController.open(PlaylistDetail(it)) },
+            onSmartList = { navController.open(SmartList(it.name)) },
+        )
     }
 }
 
@@ -96,6 +102,9 @@ private fun NavGraphBuilder.details(navController: NavHostController) {
     }
     composable<PlaylistDetail> { entry ->
         PlaylistDetailRoute({ navController.back(entry) }, navController.songDestinations())
+    }
+    composable<SmartList> { entry ->
+        SmartListRoute({ navController.back(entry) }, navController.songDestinations())
     }
     composable<Search> { entry ->
         SearchRoute({ navController.back(entry) }, navController.songDestinations())

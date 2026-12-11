@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.LibraryRepository
 import app.tictune.core.contract.PlayerController
 import app.tictune.core.model.Album
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.Song
+import app.tictune.core.model.SourceKind
 import app.tictune.ui.common.asUiState
 import app.tictune.ui.common.currentSongId
 import app.tictune.ui.common.playFrom
@@ -49,20 +51,23 @@ class AlbumDetailViewModel @Inject constructor(
         }
     }.asUiState(viewModelScope, AlbumDetailUiState.Loading)
 
+    private val source: QueueSource?
+        get() = (uiState.value as? AlbumDetailUiState.Content)?.let { QueueSource(SourceKind.ALBUM, it.album.title) }
+
     private val songs: List<Song>
         get() = (uiState.value as? AlbumDetailUiState.Content)?.songs.orEmpty()
 
     fun onPlay() {
         val queue = songs
-        if (queue.isNotEmpty()) playerController.playSongs(queue)
+        if (queue.isNotEmpty()) playerController.playSongs(queue, source = source)
     }
 
     fun onShuffle() {
         val queue = songs
-        if (queue.isNotEmpty()) playerController.playSongs(queue, shuffle = true)
+        if (queue.isNotEmpty()) playerController.playSongs(queue, shuffle = true, source = source)
     }
 
     fun onSongClick(songId: Long) {
-        playerController.playFrom(songs, songId)
+        playerController.playFrom(songs, songId, source)
     }
 }

@@ -1,5 +1,7 @@
 package app.tictune.ui.player
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -25,12 +32,11 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,6 +51,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -58,15 +67,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tictune.R
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import app.tictune.ui.common.AnnouncerIndicator
 import app.tictune.ui.common.formatDuration
+import app.tictune.ui.common.sourceName
 import app.tictune.ui.components.Artwork
 import app.tictune.ui.components.ArtworkStyle
 import app.tictune.ui.components.ClockChip
 import app.tictune.ui.components.LoadingState
 import app.tictune.ui.components.ThinSlider
+import app.tictune.ui.components.rememberArtworkColor
+import app.tictune.ui.components.swipeToSkip
 import app.tictune.ui.preview.PreviewData
 import app.tictune.ui.preview.TicTunePreview
 import app.tictune.ui.songmenu.SongDestinations
@@ -77,6 +90,9 @@ import java.time.LocalDateTime
 private val SwipeDownThreshold = 96.dp
 private val CompactHeight = 560.dp
 private val SeekBarHeight = 48.dp
+
+/** Cuánto pesa el color de la carátula sobre el fondo: poco, para no perder contraste. */
+private const val ARTWORK_TINT = 0.35f
 
 /** Acciones del reproductor completo. */
 data class PlayerActions(
@@ -90,6 +106,10 @@ data class PlayerActions(
     val onTogglePlayPause: () -> Unit = {},
     val onNext: () -> Unit = {},
     val onCycleRepeat: () -> Unit = {},
+    val onToggleFavorite: () -> Unit = {},
+    val onPlayAt: (Int) -> Unit = {},
+    val onMove: (Int, Int) -> Unit = { _, _ -> },
+    val onRemove: (Int) -> Unit = {},
 )
 
 @Composable
@@ -100,7 +120,9 @@ fun PlayerRoute(
     viewModel: PlayerViewModel = hiltViewModel(),
     songMenu: SongMenuViewModel = hiltViewModel(),
     sleepTimer: SleepTimerViewModel = hiltViewModel(),
+    extrasViewModel: PlayerExtrasViewModel = hiltViewModel(),
 ) {
+    val extras by extrasViewModel.uiState.collectAsStateWithLifecycle()
     val sleepMinutesLeft by sleepTimer.minutesLeft.collectAsStateWithLifecycle()
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -123,8 +145,13 @@ fun PlayerRoute(
             onTogglePlayPause = viewModel::onTogglePlayPause,
             onNext = viewModel::onNext,
             onCycleRepeat = viewModel::onCycleRepeat,
+            onToggleFavorite = extrasViewModel::onToggleFavorite,
+            onPlayAt = extrasViewModel::onPlayAt,
+            onMove = extrasViewModel::onMove,
+            onRemove = extrasViewModel::onRemove,
         ),
         sleepTimerActive = sleepMinutesLeft != null,
+        extras = extras,
     )
     if (showSleepTimer) {
         SleepTimerSheet(
@@ -138,12 +165,26 @@ fun PlayerRoute(
 }
 
 @Composable
-fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, sleepTimerActive: Boolean = false) {
+fun PlayerScreen(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    sleepTimerActive: Boolean = false,
+    extras: PlayerExtras = PlayerExtras(),
+) {
+    var showQueue by rememberSaveable { mutableStateOf(false) }
+    val surface = MaterialTheme.colorScheme.surface
+    val artworkColor = rememberArtworkColor((state as? PlayerUiState.Content)?.song?.artworkUri)
+    val tint by animateColorAsState(
+        targetValue = artworkColor?.copy(alpha = ARTWORK_TINT)?.compositeOver(surface) ?: surface,
+        label = "artworkTint",
+    )
     val close by rememberUpdatedState(actions.onClose)
     var dragged by remember { mutableFloatStateOf(0f) }
     Scaffold(
         modifier = Modifier
             .graphicsLayer { translationY = dragged }
+            // El color de la carátula arriba, que se apaga hacia el color del tema.
+            .background(Brush.verticalGradient(listOf(tint, surface)))
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -155,7 +196,9 @@ fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, sleepTimerActive:
                     dragged = (dragged + amount).coerceAtLeast(0f)
                 }
             },
-        topBar = { PlayerTopBar(state as? PlayerUiState.Content, actions, sleepTimerActive) },
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        topBar = { PlayerTopBar(state as? PlayerUiState.Content, actions, sleepTimerActive, extras.source) },
     ) { padding ->
         val modifier = Modifier
             .fillMaxSize()
@@ -186,14 +229,58 @@ fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, sleepTimerActive:
                     },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Artwork(
-                        uri = state.song.artworkUri,
-                        style = ArtworkStyle.LARGE,
-                        cornerRadius = 16.dp,
-                        modifier = Modifier.aspectRatio(1f, matchHeightConstraintsFirst = compact),
-                    )
+                    if (showQueue) {
+                        QueueList(
+                            queue = extras.queue,
+                            currentIndex = extras.currentIndex,
+                            onPlayAt = actions.onPlayAt,
+                            onMove = actions.onMove,
+                            onRemove = actions.onRemove,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Artwork(
+                            uri = state.song.artworkUri,
+                            style = ArtworkStyle.LARGE,
+                            cornerRadius = 16.dp,
+                            modifier = Modifier
+                                .aspectRatio(1f, matchHeightConstraintsFirst = compact)
+                                .swipeToSkip(actions.onNext, actions.onPrevious),
+                        )
+                    }
                 }
-                SongTitle(state.song)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { SongTitle(state.song) }
+                    IconButton(onClick = actions.onToggleFavorite) {
+                        Icon(
+                            imageVector = if (extras.isFavorite) {
+                                Icons.Rounded.Favorite
+                            } else {
+                                Icons.Rounded.FavoriteBorder
+                            },
+                            contentDescription = stringResource(
+                                if (extras.isFavorite) R.string.favorite_remove else R.string.favorite_add,
+                            ),
+                            tint = if (extras.isFavorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            },
+                        )
+                    }
+                    IconButton(onClick = { showQueue = !showQueue }) {
+                        Icon(
+                            imageVector = if (showQueue) {
+                                Icons.Rounded.Image
+                            } else {
+                                Icons.AutoMirrored.Rounded.QueueMusic
+                            },
+                            contentDescription = stringResource(
+                                if (showQueue) R.string.player_show_song else R.string.player_show_queue,
+                            ),
+                        )
+                    }
+                }
                 ClockChip(state.indicator, actions.onClock)
                 SeekBar(state, actions.onSeek)
                 Controls(state, actions)
@@ -207,6 +294,7 @@ private fun PlayerTopBar(
     content: PlayerUiState.Content?,
     actions: PlayerActions,
     sleepTimerActive: Boolean,
+    source: QueueSource?,
 ) {
     Row(
         modifier = Modifier
@@ -223,7 +311,13 @@ private fun PlayerTopBar(
             )
         }
         Text(
-            text = stringResource(R.string.player_now_playing),
+            text = if (source == null) {
+                stringResource(R.string.player_now_playing)
+            } else {
+                stringResource(R.string.source_from, sourceName(source))
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -369,7 +463,7 @@ private fun ModeButton(active: Boolean, onClick: () -> Unit, content: @Composabl
     IconButton(
         onClick = onClick,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = if (active) colors.secondaryContainer else colors.surface,
+            containerColor = if (active) colors.secondaryContainer else Color.Transparent,
             contentColor = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant,
         ),
         content = content,

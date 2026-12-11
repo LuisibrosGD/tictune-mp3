@@ -5,7 +5,9 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.tictune.core.model.QueueEntry
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.Song
+import app.tictune.core.model.SourceKind
 import java.util.UUID
 
 /**
@@ -28,11 +30,14 @@ object MediaItemMapper {
     private const val EXTRA_HAS_TRACK_NUMBER = "app.tictune.extra.HAS_TRACK_NUMBER"
     private const val EXTRA_DATE_ADDED_EPOCH_SEC = "app.tictune.extra.DATE_ADDED_EPOCH_SEC"
     private const val EXTRA_FOLDER = "app.tictune.extra.FOLDER"
+    private const val EXTRA_SOURCE_KIND = "app.tictune.extra.SOURCE_KIND"
+    private const val EXTRA_SOURCE_NAME = "app.tictune.extra.SOURCE_NAME"
     private const val EXTRA_ENTRY_ID = "app.tictune.extra.ENTRY_ID"
 
     fun toMediaItem(
         song: Song,
         entryId: String = UUID.randomUUID().toString(),
+        source: QueueSource? = null,
     ): MediaItem {
         val extras = Bundle().apply {
             putLong(EXTRA_SONG_ID, song.id)
@@ -51,6 +56,10 @@ object MediaItemMapper {
             putLong(EXTRA_DATE_ADDED_EPOCH_SEC, song.dateAddedEpochSec)
             putString(EXTRA_FOLDER, song.folder)
             putString(EXTRA_ENTRY_ID, entryId)
+            if (source != null) {
+                putString(EXTRA_SOURCE_KIND, source.kind.name)
+                putString(EXTRA_SOURCE_NAME, source.name)
+            }
         }
 
         val parsedUri = song.uri.toUri()
@@ -103,6 +112,13 @@ object MediaItemMapper {
             dateAddedEpochSec = extras.getLong(EXTRA_DATE_ADDED_EPOCH_SEC),
             folder = extras.getString(EXTRA_FOLDER).orEmpty(),
         )
+    }
+
+    fun toSource(mediaItem: MediaItem): QueueSource? {
+        val extras = mediaItem.mediaMetadata.extras ?: return null
+        val kind = SourceKind.entries.firstOrNull { it.name == extras.getString(EXTRA_SOURCE_KIND) }
+            ?: return null
+        return QueueSource(kind, extras.getString(EXTRA_SOURCE_NAME).orEmpty())
     }
 
     fun toQueueEntry(mediaItem: MediaItem): QueueEntry? {

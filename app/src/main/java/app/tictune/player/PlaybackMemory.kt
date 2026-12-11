@@ -9,7 +9,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.tictune.core.contract.LibraryRepository
 import app.tictune.core.contract.PlayerController
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.RepeatMode
+import app.tictune.core.model.SourceKind
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -48,6 +50,7 @@ class PlaybackMemory(
         val isPlaying: Boolean,
         val shuffle: Boolean,
         val repeatMode: RepeatMode,
+        val source: QueueSource?,
     )
 
     /**
@@ -83,6 +86,8 @@ class PlaybackMemory(
             positionMs = if (index >= 0) saved[POSITION] ?: 0L else 0L,
             shuffle = saved[SHUFFLE] ?: false,
             repeatMode = RepeatMode.entries.firstOrNull { it.name == saved[REPEAT] } ?: RepeatMode.OFF,
+            source = SourceKind.entries.firstOrNull { it.name == saved[SOURCE_KIND] }
+                ?.let { QueueSource(it, saved[SOURCE_NAME].orEmpty()) },
         )
     }
 
@@ -95,6 +100,7 @@ class PlaybackMemory(
                 isPlaying = state.isPlaying,
                 shuffle = state.shuffleEnabled,
                 repeatMode = state.repeatMode,
+                source = state.source,
             )
         }
             // Sonando basta guardar el minuto cada pocos segundos; en pausa, exacto.
@@ -111,6 +117,8 @@ class PlaybackMemory(
                         it[POSITION] = snapshot.positionMs
                         it[SHUFFLE] = snapshot.shuffle
                         it[REPEAT] = snapshot.repeatMode.name
+                        it[SOURCE_KIND] = snapshot.source?.kind?.name.orEmpty()
+                        it[SOURCE_NAME] = snapshot.source?.name.orEmpty()
                     }
                 } catch (_: IOException) {
                     // Sin disco no se recuerda esta vez; la reproducción sigue igual.
@@ -125,5 +133,7 @@ class PlaybackMemory(
         val POSITION = longPreferencesKey("last_position_ms")
         val SHUFFLE = booleanPreferencesKey("last_shuffle")
         val REPEAT = stringPreferencesKey("last_repeat")
+        val SOURCE_KIND = stringPreferencesKey("last_source_kind")
+        val SOURCE_NAME = stringPreferencesKey("last_source_name")
     }
 }

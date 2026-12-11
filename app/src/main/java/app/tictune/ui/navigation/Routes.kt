@@ -26,6 +26,10 @@ data object Playlists
 @Serializable
 data class PlaylistDetail(val playlistId: Long)
 
+/** [kind] es un `SourceKind`: MOST_PLAYED o RECENT. */
+@Serializable
+data class SmartList(val kind: String)
+
 @Serializable
 data object Search
 

@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.LibraryRepository
 import app.tictune.core.contract.PlayerController
 import app.tictune.core.contract.SettingsRepository
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.ScanState
 import app.tictune.core.model.Song
 import app.tictune.core.model.SongSort
+import app.tictune.core.model.SourceKind
 import app.tictune.ui.common.asUiState
 import app.tictune.ui.common.currentSongId
 import app.tictune.ui.common.playFrom
@@ -64,12 +66,12 @@ class SongsViewModel @Inject constructor(
     }
 
     fun onSongClick(songId: Long) {
-        playerController.playFrom(visibleSongs, songId)
+        playerController.playFrom(visibleSongs, songId, QueueSource(SourceKind.ALL_SONGS))
     }
 
     fun onShuffleAll() {
         val songs = visibleSongs
-        if (songs.isNotEmpty()) playerController.playSongs(songs, shuffle = true)
+        if (songs.isNotEmpty()) playerController.playSongs(songs, shuffle = true, source = QueueSource(SourceKind.ALL_SONGS))
     }
 
     fun onRescan() {

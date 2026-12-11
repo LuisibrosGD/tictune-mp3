@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.tictune.core.contract.PlayerController
 import app.tictune.core.contract.PlaylistRepository
 import app.tictune.core.model.Playlist
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.Song
+import app.tictune.core.model.SourceKind
 import app.tictune.ui.common.UpdatedDay
 import app.tictune.ui.common.asUiState
 import app.tictune.ui.common.currentSongId
@@ -74,21 +76,24 @@ class PlaylistDetailViewModel @Inject constructor(
     private val removed = Channel<RemovedSong>(Channel.BUFFERED)
     val removedSongs: Flow<RemovedSong> = removed.receiveAsFlow()
 
+    private val source: QueueSource?
+        get() = (uiState.value as? PlaylistDetailUiState.Content)?.let { QueueSource(SourceKind.PLAYLIST, it.playlist.name) }
+
     private val songs: List<Song>
         get() = (uiState.value as? PlaylistDetailUiState.Content)?.songs.orEmpty()
 
     fun onPlay() {
         val queue = songs
-        if (queue.isNotEmpty()) playerController.playSongs(queue)
+        if (queue.isNotEmpty()) playerController.playSongs(queue, source = source)
     }
 
     fun onShuffle() {
         val queue = songs
-        if (queue.isNotEmpty()) playerController.playSongs(queue, shuffle = true)
+        if (queue.isNotEmpty()) playerController.playSongs(queue, shuffle = true, source = source)
     }
 
     fun onSongClick(songId: Long) {
-        playerController.playFrom(songs, songId)
+        playerController.playFrom(songs, songId, source)
     }
 
     fun onEditingChange(isEditing: Boolean) {

@@ -49,6 +49,11 @@ data class QueueEntry(
     val song: Song,
 )
 
+enum class SourceKind { PLAYLIST, ALBUM, ARTIST, ALL_SONGS, SEARCH, MOST_PLAYED, RECENT }
+
+/** De dónde salió la cola. [name] es el de la playlist, álbum o artista; vacío en los demás. */
+data class QueueSource(val kind: SourceKind, val name: String = "")
+
 data class PlaybackState(
     val currentSong: Song? = null,
     val isPlaying: Boolean = false,
@@ -60,6 +65,7 @@ data class PlaybackState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
+    val source: QueueSource? = null,
 )
 
 data class AnnouncerSettings(

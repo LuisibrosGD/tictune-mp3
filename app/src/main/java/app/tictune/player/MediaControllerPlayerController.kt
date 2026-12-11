@@ -14,6 +14,7 @@ import androidx.media3.session.SessionToken
 import app.tictune.core.contract.PlayerController
 import app.tictune.core.model.PlaybackState
 import app.tictune.core.model.QueueEntry
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import com.google.common.util.concurrent.ListenableFuture
@@ -93,6 +94,9 @@ object PlayerStateMapper {
             repeatMode = repeatMode,
             hasNext = hasNext,
             hasPrevious = hasPrevious,
+            source = currentEntry?.let {
+                MediaItemMapper.toSource(timeline.getWindow(currentMediaItemIndex, window).mediaItem)
+            },
         )
         return entries to state
     }
@@ -212,7 +216,13 @@ class MediaControllerPlayerController internal constructor(
         ensureConnected()
     }
 
-    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean, keepShuffle: Boolean) {
+    override fun playSongs(
+        songs: List<Song>,
+        startIndex: Int,
+        shuffle: Boolean,
+        keepShuffle: Boolean,
+        source: QueueSource?,
+    ) {
         withController { player ->
             if (songs.isEmpty()) {
                 player.clearMediaItems()
@@ -220,7 +230,7 @@ class MediaControllerPlayerController internal constructor(
                 syncFromPlayer(player)
                 return@withController
             }
-            val mediaItems = songs.map { MediaItemMapper.toMediaItem(it) }
+            val mediaItems = songs.map { MediaItemMapper.toMediaItem(it, source = source) }
             val shuffleMode = if (keepShuffle) player.shuffleModeEnabled else shuffle
             val resolvedStart = if (shuffle && !keepShuffle) {
                 random.nextInt(mediaItems.size)
@@ -241,11 +251,12 @@ class MediaControllerPlayerController internal constructor(
         positionMs: Long,
         shuffle: Boolean,
         repeatMode: RepeatMode,
+        source: QueueSource?,
     ) {
         withController { player ->
             // La música que ya suena, o lo que el usuario acaba de elegir, manda sobre lo guardado.
             if (songs.isEmpty() || player.mediaItemCount > 0) return@withController
-            val mediaItems = songs.map { MediaItemMapper.toMediaItem(it) }
+            val mediaItems = songs.map { MediaItemMapper.toMediaItem(it, source = source) }
             // Sin prepare(): queda en pausa y sin notificación hasta que se pulse reproducir.
             player.setMediaItems(mediaItems, startIndex.coerceIn(0, mediaItems.lastIndex), positionMs.coerceAtLeast(0L))
             player.shuffleModeEnabled = shuffle

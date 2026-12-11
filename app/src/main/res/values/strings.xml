@@ -125,6 +125,16 @@
     <string name="player_play">Reproducir</string>
     <string name="player_pause">Pausar</string>
     <string name="player_next">Siguiente</string>
+    <string name="source_from">Desde %1$s</string>
+    <string name="source_all_songs">Canciones</string>
+    <string name="source_search">Búsqueda</string>
+    <string name="source_most_played">Más escuchadas</string>
+    <string name="source_recent">Recientes</string>
+    <string name="player_show_queue">Ver la lista</string>
+    <string name="player_show_song">Ver la canción</string>
+    <string name="favorite_add">Agregar a favoritas</string>
+    <string name="favorite_remove">Quitar de favoritas</string>
+    <string name="smart_list_empty">Todavía no hay canciones. Aparecen al escuchar música.</string>
     <string name="player_seek_back">Retroceder 10 segundos</string>
     <string name="player_seek_forward">Adelantar 10 segundos</string>
     <string name="sleep_timer">Temporizador de apagado</string>
