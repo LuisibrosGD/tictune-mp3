@@ -151,17 +151,20 @@ class PlaybackEngine internal constructor(
     /**
      * −10 s and +10 s in the media notification, in the secondary slots so previous and next stay in
      * place. Where each slot is drawn is decided by the system player, not by the app.
+     *
+     * The overflow slot is required: Media3 drops from the platform session (all that the Android 13+
+     * player draws) any button that only asks for a secondary slot.
      */
     private fun seekButtons(context: Context): List<CommandButton> = listOf(
         CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
             .setPlayerCommand(Player.COMMAND_SEEK_BACK)
             .setDisplayName(context.getString(R.string.player_seek_back))
-            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
             .build(),
         CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
             .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
             .setDisplayName(context.getString(R.string.player_seek_forward))
-            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
             .build(),
     )
 
