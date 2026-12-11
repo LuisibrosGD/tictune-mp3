@@ -16,6 +16,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -139,12 +140,30 @@ class PlaybackEngine internal constructor(
         val session = MediaSession.Builder(contextForActivity, wrapper)
             .setSessionActivity(sessionActivity)
             .setCallback(SessionCallback(player))
+            .setMediaButtonPreferences(seekButtons(contextForActivity))
             .build()
 
         exoPlayer = player
         mediaSession = session
         return session
     }
+
+    /**
+     * −10 s and +10 s in the media notification, in the secondary slots so previous and next stay in
+     * place. Where each slot is drawn is decided by the system player, not by the app.
+     */
+    private fun seekButtons(context: Context): List<CommandButton> = listOf(
+        CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+            .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+            .setDisplayName(context.getString(R.string.player_seek_back))
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+            .build(),
+        CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
+            .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
+            .setDisplayName(context.getString(R.string.player_seek_forward))
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+            .build(),
+    )
 
     fun releaseSession() {
         mediaSession?.release()
@@ -168,6 +187,8 @@ class PlaybackEngine internal constructor(
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setMaxSeekToPreviousPositionMs(PREVIOUS_THRESHOLD_MS)
+            .setSeekBackIncrementMs(SEEK_INCREMENT_MS)
+            .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .build()
 
         audioFocusController.attachTarget(
@@ -418,6 +439,7 @@ class PlaybackEngine internal constructor(
     companion object {
         const val EXTRA_OPEN_PLAYER = "open_player"
         const val PREVIOUS_THRESHOLD_MS = 3_000L
+        const val SEEK_INCREMENT_MS = 10_000L
         const val ACTION_MOVE_PLAY_ORDER = "app.tictune.player.action.MOVE_PLAY_ORDER"
         const val EXTRA_FROM_INDEX = "from_index"
         const val EXTRA_TO_INDEX = "to_index"

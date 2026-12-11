@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tictune.core.contract.SettingsRepository
 import app.tictune.core.model.AppSettings
 import app.tictune.player.PlaybackEngine
+import app.tictune.player.PlaybackMemory
 import app.tictune.ui.TicTuneApp
 import app.tictune.ui.theme.TicTuneTheme
 import app.tictune.ui.theme.resolveDarkTheme
@@ -29,6 +30,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var playbackMemory: PlaybackMemory
 
     private val openPlayerRequests = Channel<Unit>(Channel.CONFLATED)
 
@@ -64,6 +68,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         holdFirstFrameUntil { settingsLoaded }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        playbackMemory.start()
     }
 
     override fun onNewIntent(intent: Intent) {

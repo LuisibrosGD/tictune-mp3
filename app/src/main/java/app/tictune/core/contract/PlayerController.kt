@@ -16,6 +16,8 @@ interface PlayerController {
      *  Con keepShuffle = true se conserva el modo aleatorio actual (se ignora `shuffle`) y se empieza
      *  en `startIndex`: es lo que pasa al tocar una canción de una lista. */
     fun playSongs(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, keepShuffle: Boolean = false)
+    /** Repone una cola guardada, en pausa. No hace nada si ya hay una cola cargada. */
+    fun restoreQueue(songs: List<Song>, startIndex: Int, positionMs: Long, shuffle: Boolean, repeatMode: RepeatMode)
     fun play()
     fun pause()
     fun togglePlayPause()

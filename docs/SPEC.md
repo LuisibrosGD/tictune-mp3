@@ -30,7 +30,7 @@ Convenciones: **DEBE** = obligatorio y se audita. **CA-x.y** = criterio de acept
 **Fuera de alcance v1**
 - Streaming, radios, podcasts o cualquier fuente de red. La app **no** pide el permiso `INTERNET`.
 - Publicación en Play Store, cuentas, sincronización en la nube, analítica.
-- Edición de etiquetas (ID3), letras, ecualizador, crossfade, temporizador de apagado.
+- Edición de etiquetas (ID3), letras, ecualizador, crossfade.
 - Widgets, Android Auto, Wear OS, Chromecast.
 - Recordar la cola y la posición entre reinicios de la app (la cola vive mientras vive el servicio).
 - Diseños específicos para tableta u horizontal. La app está pensada para teléfono en vertical; al rotar no debe cerrarse ni perder estado.
@@ -708,3 +708,10 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 - **CA-Q.3** Sin código comentado, TODOs sin dueño ni clases sin uso. Los fakes de `core/fake` se aceptan porque los usan previews y tests.
 - **CA-Q.4** El APK de release se construye con `./gradlew assembleRelease` y la firma local (PLAN › Fase 4).
 - **CA-Q.5** *(v1.1.1)* `versionCode 3` y `versionName "1.1.1"`. Acerca de muestra 1.1.1. El APK release se firma con la misma llave (la huella de `docs/RELEASE.md`), así que se instala encima de la 1.1.0 (y de la 1.0.0) y conserva las playlists y los ajustes. En la v1.1 era `versionCode 2` y `versionName "1.1.0"`.
+
+## Añadido después de la v1
+
+- **Notificación:** botones −10 s y +10 s en las ranuras secundarias de Media3. En Android 13+ el reproductor del sistema decide dónde dibujarlos.
+- **Mini-reproductor:** el título que no cabe se desplaza en bucle.
+- **Temporizador de apagado:** 15, 30 o 60 min desde el reproductor; al cumplirse pausa la música.
+- **Seguir donde quedé:** al abrir la app se reponen en pausa la cola, la canción, el minuto, el aleatorio y la repetición.

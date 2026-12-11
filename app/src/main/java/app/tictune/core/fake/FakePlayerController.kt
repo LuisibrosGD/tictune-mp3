@@ -34,6 +34,20 @@ class FakePlayerController : PlayerController {
         publish(index, isPlaying = true)
     }
 
+    override fun restoreQueue(
+        songs: List<Song>,
+        startIndex: Int,
+        positionMs: Long,
+        shuffle: Boolean,
+        repeatMode: RepeatMode,
+    ) {
+        if (songs.isEmpty() || queueState.value.isNotEmpty()) return
+        queueState.value = songs.map { QueueEntry(UUID.randomUUID().toString(), it) }
+        playbackStateState.update { it.copy(shuffleEnabled = shuffle, repeatMode = repeatMode) }
+        publish(startIndex.coerceIn(0, songs.lastIndex), isPlaying = false)
+        playbackStateState.update { it.copy(positionMs = positionMs) }
+    }
+
     override fun play() {
         if (playbackStateState.value.currentSong != null) {
             playbackStateState.update { it.copy(isPlaying = true) }

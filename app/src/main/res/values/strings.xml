@@ -125,6 +125,12 @@
     <string name="player_play">Reproducir</string>
     <string name="player_pause">Pausar</string>
     <string name="player_next">Siguiente</string>
+    <string name="player_seek_back">Retroceder 10 segundos</string>
+    <string name="player_seek_forward">Adelantar 10 segundos</string>
+    <string name="sleep_timer">Temporizador de apagado</string>
+    <string name="sleep_timer_minutes">%1$d minutos</string>
+    <string name="sleep_timer_left">La música se detiene en %1$d min</string>
+    <string name="sleep_timer_cancel">Cancelar temporizador</string>
     <string name="player_previous">Anterior</string>
     <string name="player_progress">Posición de la canción</string>
     <string name="player_progress_state">%1$s de %2$s</string>
