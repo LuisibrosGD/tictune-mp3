@@ -47,4 +47,6 @@ class MiniPlayerViewModel @Inject constructor(
     fun onTogglePlayPause() = playerController.togglePlayPause()
 
     fun onNext() = playerController.skipToNext()
+
+    fun onPrevious() = playerController.skipToPrevious()
 }

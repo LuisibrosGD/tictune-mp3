@@ -2,6 +2,7 @@ package app.tictune.core.contract
 
 import app.tictune.core.model.PlaybackState
 import app.tictune.core.model.QueueEntry
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import kotlinx.coroutines.flow.StateFlow
@@ -15,9 +16,22 @@ interface PlayerController {
     /** Reemplaza la cola. Con shuffle = true activa aleatorio y empieza por una canción al azar.
      *  Con keepShuffle = true se conserva el modo aleatorio actual (se ignora `shuffle`) y se empieza
      *  en `startIndex`: es lo que pasa al tocar una canción de una lista. */
-    fun playSongs(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, keepShuffle: Boolean = false)
+    fun playSongs(
+        songs: List<Song>,
+        startIndex: Int = 0,
+        shuffle: Boolean = false,
+        keepShuffle: Boolean = false,
+        source: QueueSource? = null,
+    )
     /** Repone una cola guardada, en pausa. No hace nada si ya hay una cola cargada. */
-    fun restoreQueue(songs: List<Song>, startIndex: Int, positionMs: Long, shuffle: Boolean, repeatMode: RepeatMode)
+    fun restoreQueue(
+        songs: List<Song>,
+        startIndex: Int,
+        positionMs: Long,
+        shuffle: Boolean,
+        repeatMode: RepeatMode,
+        source: QueueSource? = null,
+    )
     fun play()
     fun pause()
     fun togglePlayPause()

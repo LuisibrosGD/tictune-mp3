@@ -715,3 +715,9 @@ fun timePhrase(time: LocalTime, random: Random = Random.Default): String
 - **Mini-reproductor:** el título que no cabe se desplaza en bucle.
 - **Temporizador de apagado:** 15, 30 o 60 min desde el reproductor; al cumplirse pausa la música.
 - **Seguir donde quedé:** al abrir la app se reponen en pausa la cola, la canción, el minuto, el aleatorio y la repetición.
+
+- **Vista de lista:** el reproductor dice de dónde viene la cola (playlist, álbum, artista, canciones, búsqueda) y un botón cambia la carátula por la cola, que se puede reordenar y recortar sin cambiar la playlist guardada.
+- **Deslizar:** la carátula y el mini-reproductor pasan de canción deslizando a los lados.
+- **Favoritas:** el corazón agrega o quita la canción de la playlist «Favoritas».
+- **Más escuchadas y Recientes:** listas automáticas de hasta 50 canciones; una reproducción cuenta a los 30 s o a la mitad.
+- **Color de carátula:** el fondo del reproductor se tiñe con el color de la imagen.

@@ -1,6 +1,7 @@
 package app.tictune.ui.common
 
 import app.tictune.core.contract.PlayerController
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.ScanState
 import app.tictune.core.model.Song
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +37,7 @@ fun PlayerController.currentSongId(): Flow<Long?> =
     playbackState.map { it.currentSong?.id }.distinctUntilChanged()
 
 /** Reproduce la lista visible desde la canción tocada (SPEC §4.1). Conserva el modo aleatorio. */
-fun PlayerController.playFrom(songs: List<Song>, songId: Long) {
+fun PlayerController.playFrom(songs: List<Song>, songId: Long, source: QueueSource? = null) {
     val index = songs.indexOfFirst { it.id == songId }
-    if (index >= 0) playSongs(songs, startIndex = index, keepShuffle = true)
+    if (index >= 0) playSongs(songs, startIndex = index, keepShuffle = true, source = source)
 }

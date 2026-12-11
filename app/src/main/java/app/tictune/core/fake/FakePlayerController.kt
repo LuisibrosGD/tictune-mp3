@@ -3,6 +3,7 @@ package app.tictune.core.fake
 import app.tictune.core.contract.PlayerController
 import app.tictune.core.model.PlaybackState
 import app.tictune.core.model.QueueEntry
+import app.tictune.core.model.QueueSource
 import app.tictune.core.model.RepeatMode
 import app.tictune.core.model.Song
 import java.util.UUID
@@ -19,7 +20,13 @@ class FakePlayerController : PlayerController {
     override val playbackState: StateFlow<PlaybackState> = playbackStateState.asStateFlow()
     override val queue: StateFlow<List<QueueEntry>> = queueState.asStateFlow()
 
-    override fun playSongs(songs: List<Song>, startIndex: Int, shuffle: Boolean, keepShuffle: Boolean) {
+    override fun playSongs(
+        songs: List<Song>,
+        startIndex: Int,
+        shuffle: Boolean,
+        keepShuffle: Boolean,
+        source: QueueSource?,
+    ) {
         if (songs.isEmpty()) {
             queueState.value = emptyList()
             playbackStateState.value = PlaybackState()
@@ -30,7 +37,7 @@ class FakePlayerController : PlayerController {
         val ordered = if (randomStart) songs.shuffled() else songs
         queueState.value = ordered.map { QueueEntry(UUID.randomUUID().toString(), it) }
         val index = if (randomStart) 0 else startIndex.coerceIn(0, ordered.lastIndex)
-        playbackStateState.update { it.copy(shuffleEnabled = shuffleMode) }
+        playbackStateState.update { it.copy(shuffleEnabled = shuffleMode, source = source) }
         publish(index, isPlaying = true)
     }
 
@@ -40,10 +47,11 @@ class FakePlayerController : PlayerController {
         positionMs: Long,
         shuffle: Boolean,
         repeatMode: RepeatMode,
+        source: QueueSource?,
     ) {
         if (songs.isEmpty() || queueState.value.isNotEmpty()) return
         queueState.value = songs.map { QueueEntry(UUID.randomUUID().toString(), it) }
-        playbackStateState.update { it.copy(shuffleEnabled = shuffle, repeatMode = repeatMode) }
+        playbackStateState.update { it.copy(shuffleEnabled = shuffle, repeatMode = repeatMode, source = source) }
         publish(startIndex.coerceIn(0, songs.lastIndex), isPlaying = false)
         playbackStateState.update { it.copy(positionMs = positionMs) }
     }
@@ -146,6 +154,7 @@ class FakePlayerController : PlayerController {
             currentIndex = if (entry != null) index else -1,
             shuffleEnabled = playbackStateState.value.shuffleEnabled,
             repeatMode = playbackStateState.value.repeatMode,
+            source = playbackStateState.value.source,
             hasNext = index < entries.lastIndex,
             hasPrevious = index > 0,
         )

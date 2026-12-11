@@ -45,6 +45,7 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
+    onPrevious: () -> Unit = {},
 ) {
     val open by rememberUpdatedState(onOpen)
     Column(
@@ -62,6 +63,7 @@ fun MiniPlayer(
                     dragged += amount
                 }
             }
+            .swipeToSkip(onNext, onPrevious)
             .clickable(onClickLabel = stringResource(R.string.player_open), onClick = onOpen),
     ) {
         Row(

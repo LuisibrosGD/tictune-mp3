@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tictune.core.contract.SettingsRepository
 import app.tictune.core.model.AppSettings
+import app.tictune.player.PlayHistory
 import app.tictune.player.PlaybackEngine
 import app.tictune.player.PlaybackMemory
 import app.tictune.ui.TicTuneApp
@@ -33,6 +34,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var playbackMemory: PlaybackMemory
+
+    @Inject
+    lateinit var playHistory: PlayHistory
 
     private val openPlayerRequests = Channel<Unit>(Channel.CONFLATED)
 
@@ -73,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playbackMemory.start()
+        playHistory.start()
     }
 
     override fun onNewIntent(intent: Intent) {
