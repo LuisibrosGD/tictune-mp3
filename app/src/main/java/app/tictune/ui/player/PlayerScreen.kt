@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +83,7 @@ data class PlayerActions(
     val onClose: () -> Unit = {},
     val onMenu: (Song) -> Unit = {},
     val onClock: () -> Unit = {},
+    val onSleepTimer: () -> Unit = {},
     val onSeek: (Long) -> Unit = {},
     val onToggleShuffle: () -> Unit = {},
     val onPrevious: () -> Unit = {},
@@ -96,7 +99,10 @@ fun PlayerRoute(
     destinations: SongDestinations,
     viewModel: PlayerViewModel = hiltViewModel(),
     songMenu: SongMenuViewModel = hiltViewModel(),
+    sleepTimer: SleepTimerViewModel = hiltViewModel(),
 ) {
+    val sleepMinutesLeft by sleepTimer.minutesLeft.collectAsStateWithLifecycle()
+    var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Vacío al abrir desde la notificación significa «aún conectando»; vacío después, cola vaciada.
     var hadSong by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +116,7 @@ fun PlayerRoute(
             onClose = onClose,
             onMenu = songMenu::open,
             onClock = onAnnouncerSettings,
+            onSleepTimer = { showSleepTimer = true },
             onSeek = viewModel::onSeek,
             onToggleShuffle = viewModel::onToggleShuffle,
             onPrevious = viewModel::onPrevious,
@@ -117,12 +124,21 @@ fun PlayerRoute(
             onNext = viewModel::onNext,
             onCycleRepeat = viewModel::onCycleRepeat,
         ),
+        sleepTimerActive = sleepMinutesLeft != null,
     )
+    if (showSleepTimer) {
+        SleepTimerSheet(
+            minutesLeft = sleepMinutesLeft,
+            onStart = sleepTimer::onStart,
+            onCancel = sleepTimer::onCancel,
+            onDismiss = { showSleepTimer = false },
+        )
+    }
     SongMenuHost(songMenu, destinations)
 }
 
 @Composable
-fun PlayerScreen(state: PlayerUiState, actions: PlayerActions) {
+fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, sleepTimerActive: Boolean = false) {
     val close by rememberUpdatedState(actions.onClose)
     var dragged by remember { mutableFloatStateOf(0f) }
     Scaffold(
@@ -139,7 +155,7 @@ fun PlayerScreen(state: PlayerUiState, actions: PlayerActions) {
                     dragged = (dragged + amount).coerceAtLeast(0f)
                 }
             },
-        topBar = { PlayerTopBar(state as? PlayerUiState.Content, actions) },
+        topBar = { PlayerTopBar(state as? PlayerUiState.Content, actions, sleepTimerActive) },
     ) { padding ->
         val modifier = Modifier
             .fillMaxSize()
@@ -187,7 +203,11 @@ fun PlayerScreen(state: PlayerUiState, actions: PlayerActions) {
 }
 
 @Composable
-private fun PlayerTopBar(content: PlayerUiState.Content?, actions: PlayerActions) {
+private fun PlayerTopBar(
+    content: PlayerUiState.Content?,
+    actions: PlayerActions,
+    sleepTimerActive: Boolean,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -207,8 +227,22 @@ private fun PlayerTopBar(content: PlayerUiState.Content?, actions: PlayerActions
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
+            // El margen compensa los dos botones de la derecha para que el texto quede centrado.
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 48.dp),
         )
+        IconButton(onClick = actions.onSleepTimer) {
+            Icon(
+                Icons.Rounded.Bedtime,
+                contentDescription = stringResource(R.string.sleep_timer),
+                tint = if (sleepTimerActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    LocalContentColor.current
+                },
+            )
+        }
         IconButton(onClick = { content?.let { actions.onMenu(it.song) } }, enabled = content != null) {
             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_more))
         }

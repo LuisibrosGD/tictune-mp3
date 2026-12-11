@@ -5,6 +5,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Looper
+import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.tictune.core.fake.FakeSettingsRepository
@@ -129,6 +130,28 @@ class PlaybackEngineExoPlayerTest {
         }
         // A fixed order would give the same next song after every "back": at most 2 distinct.
         assertTrue("next song repeats: $seen", seen.size > 4)
+    }
+
+    @Test
+    fun `a restored queue stays paused on the saved song and minute`() {
+        controller.restoreQueue(songs, startIndex = 2, positionMs = 150, shuffle = false, repeatMode = RepeatMode.ONE)
+
+        awaitUntil("restored") { controller.playbackState.value.currentSong?.id == 3L }
+        settle()
+        assertFalse(controller.playbackState.value.isPlaying)
+        assertEquals(150L, controller.playbackState.value.positionMs)
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), queueIds())
+    }
+
+    @Test
+    fun `the notification offers ten seconds back and forward`() {
+        controller.playSongs(songs)
+        awaitUntil("playing") { controller.playbackState.value.isPlaying }
+
+        assertEquals(
+            listOf(Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD),
+            session!!.mediaButtonPreferences.map { it.playerCommand },
+        )
     }
 
     @Test

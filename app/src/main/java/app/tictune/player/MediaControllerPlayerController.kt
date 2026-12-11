@@ -235,6 +235,24 @@ class MediaControllerPlayerController internal constructor(
         }
     }
 
+    override fun restoreQueue(
+        songs: List<Song>,
+        startIndex: Int,
+        positionMs: Long,
+        shuffle: Boolean,
+        repeatMode: RepeatMode,
+    ) {
+        withController { player ->
+            // La música que ya suena, o lo que el usuario acaba de elegir, manda sobre lo guardado.
+            if (songs.isEmpty() || player.mediaItemCount > 0) return@withController
+            val mediaItems = songs.map { MediaItemMapper.toMediaItem(it) }
+            // Sin prepare(): queda en pausa y sin notificación hasta que se pulse reproducir.
+            player.setMediaItems(mediaItems, startIndex.coerceIn(0, mediaItems.lastIndex), positionMs.coerceAtLeast(0L))
+            player.shuffleModeEnabled = shuffle
+            player.repeatMode = repeatMode.toMedia3RepeatMode()
+        }
+    }
+
     override fun play() {
         withController(::startPlayback)
     }
